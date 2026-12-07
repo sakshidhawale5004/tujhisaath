@@ -314,7 +314,26 @@
   }
 
   /* ---------- Featured Verified Matches & Hero Search ---------- */
+  function initHeroSearchRedirect() {
+    const heroForm = document.getElementById('heroSearchForm');
+    if (!heroForm || document.getElementById('featuredMatchesGrid')) return;
+    heroForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const fd = new FormData(heroForm);
+      const ageRange = String(fd.get('ageRange') || '21-35').split('-');
+      const params = new URLSearchParams({
+        gender: String(fd.get('gender') || 'all'),
+        minAge: String(ageRange[0] || 21),
+        maxAge: String(ageRange[1] || 35),
+        religion: String(fd.get('religion') || 'Any'),
+        city: String(fd.get('city') || '').trim()
+      });
+      window.location.href = 'matches.html?' + params.toString();
+    });
+  }
+
   async function initFeaturedMatches() {
+    initHeroSearchRedirect();
     const grid = document.getElementById('featuredMatchesGrid');
     if (!grid || !window.TS_API) return;
 
@@ -682,7 +701,26 @@
       genderInput.value = qs.get('gender');
       genderPills.forEach(b => b.classList.toggle('active', b.dataset.dirGender === genderInput.value));
     }
-    if (qs.get('city')) form.querySelector('[name="city"]').value = qs.get('city');
+    if (qs.get('city')) {
+      const citySel = form.querySelector('[name="city"]');
+      const cityVal = qs.get('city');
+      if (citySel && ![...citySel.options].some(o => o.value.toLowerCase() === cityVal.toLowerCase())) {
+        const opt = new Option(cityVal, cityVal, true, true);
+        citySel.add(opt);
+      } else if (citySel) {
+        const matched = [...citySel.options].find(o => o.value.toLowerCase() === cityVal.toLowerCase());
+        if (matched) citySel.value = matched.value;
+      }
+    }
+    if (qs.get('minAge') && qs.get('maxAge')) {
+      const ageSel = form.querySelector('[name="ageRange"]');
+      const rangeVal = `${qs.get('minAge')}-${qs.get('maxAge')}`;
+      if (ageSel && ![...ageSel.options].some(o => o.value === rangeVal)) {
+        ageSel.add(new Option(`${qs.get('minAge')} – ${qs.get('maxAge')} yrs`, rangeVal, true, true));
+      } else if (ageSel) {
+        ageSel.value = rangeVal;
+      }
+    }
     if (qs.get('religion')) form.querySelector('[name="religion"]').value = qs.get('religion');
 
     async function loadDirectory() {
