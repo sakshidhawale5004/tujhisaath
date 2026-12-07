@@ -101,6 +101,10 @@
     initHero3D();
     hydratePublicSettings();
     initFeaturedMatches();
+    initMatchesDirectory();
+    initSphereGallery();
+    initCompatCalculator();
+    initSwipeDeck();
     initStoryCarousel();
     initGenericForms();
     initRegister();
@@ -661,5 +665,282 @@
         }
       });
     }
+  }
+
+  /* ---------- Full Matches Directory Page (matches.html) ---------- */
+  async function initMatchesDirectory() {
+    const grid = document.getElementById('matchesDirectoryGrid');
+    const form = document.getElementById('matchesFilterForm');
+    if (!grid || !form || !window.TS_API) return;
+
+    const countLabel = document.getElementById('matchesCountLabel');
+    const sortSel = document.getElementById('matchesSortSelect');
+    const genderInput = document.getElementById('dirGenderInput');
+    const genderPills = document.querySelectorAll('[data-dir-gender]');
+
+    // Read URL params if navigated from home calculator / links
+    const qs = new URLSearchParams(window.location.search);
+    if (qs.get('gender') && ['all', 'bride', 'groom'].includes(qs.get('gender'))) {
+      genderInput.value = qs.get('gender');
+      genderPills.forEach(b => b.classList.toggle('active', b.dataset.dirGender === genderInput.value));
+    }
+    if (qs.get('city')) form.querySelector('[name="city"]').value = qs.get('city');
+    if (qs.get('religion')) form.querySelector('[name="religion"]').value = qs.get('religion');
+
+    async function loadDirectory() {
+      const fd = new FormData(form);
+      const ageParts = String(fd.get('ageRange') || '18-65').split('-');
+      const filters = {
+        gender: genderInput.value || 'all',
+        minAge: ageParts[0] || 18,
+        maxAge: ageParts[1] || 65,
+        city: fd.get('city') || '',
+        religion: fd.get('religion') || 'Any',
+        q: String(fd.get('q') || '').trim()
+      };
+      try {
+        const res = await window.TS_API.getFeaturedProfiles(filters);
+        let list = [...(res.profiles || [])];
+        const sortBy = sortSel ? sortSel.value : 'featured';
+        if (sortBy === 'ageAsc') list.sort((a, b) => a.age - b.age);
+        else if (sortBy === 'ageDesc') list.sort((a, b) => b.age - a.age);
+        else list.sort((a, b) => (b.membershipPlan === 'Assisted' ? 2 : b.membershipPlan === 'Premium' ? 1 : 0) - (a.membershipPlan === 'Assisted' ? 2 : a.membershipPlan === 'Premium' ? 1 : 0));
+
+        if (countLabel) countLabel.textContent = String(list.length);
+        if (!list.length) {
+          grid.innerHTML = '<div class="col-12 text-center py-5 bg-white rounded-4 border"><i class="bi bi-search-heart fs-1 text-danger d-block mb-2"></i><h5>No profiles match those filters yet</h5><p class="small text-muted mb-3">Try broadening city, age, or keyword filters to explore all verified families.</p><button type="button" class="btn btn-ts-outline btn-sm" id="emptyResetBtn">Show All Verified Matches</button></div>';
+          document.getElementById('emptyResetBtn')?.addEventListener('click', resetAll);
+          return;
+        }
+
+        grid.innerHTML = list.map(p => `
+          <div class="col-sm-6 col-lg-3">
+            <article class="match-card">
+              <div class="mc-photo">
+                <img src="${esc(p.profile_photo)}" alt="${esc(p.firstName)}" loading="lazy">
+                ${p.verified ? '<span class="badge-verified"><i class="bi bi-check-circle-fill"></i> Verified</span>' : ''}
+                <span class="badge-role-tag">${esc(p.roleTag)} · ${esc(p.religion)}${p.membershipPlan === 'Assisted' ? ' · Concierge' : ''}</span>
+              </div>
+              <div class="mc-body">
+                <div class="mc-head">
+                  <h5 class="mc-name">${esc(p.firstName)}</h5>
+                  <span class="mc-age">${esc(p.age)}</span>
+                </div>
+                <div class="mc-meta">
+                  <div><i class="bi bi-geo-alt text-danger"></i><span>${esc(p.city)}, ${esc(p.state)}</span></div>
+                  <div><i class="bi bi-mortarboard text-danger"></i><span>${esc(p.education)}</span></div>
+                  <div><i class="bi bi-briefcase text-danger"></i><span>${esc(p.occupation)}${p.community ? ' · ' + esc(p.community) : ''}</span></div>
+                </div>
+                <div class="mc-actions">
+                  <button type="button" class="btn-mc-view" data-dir-view="${esc(p.id)}"><i class="bi bi-eye me-1"></i>View</button>
+                  <button type="button" class="btn-mc-interest" data-dir-interest="${esc(p.id)}"><i class="bi bi-heart me-1"></i>Interest</button>
+                </div>
+              </div>
+            </article>
+          </div>
+        `).join('');
+
+        grid.querySelectorAll('[data-dir-view]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const prof = list.find(x => x.id === btn.dataset.dirView);
+            if (prof) openProfileModal(prof);
+          });
+        });
+
+        grid.querySelectorAll('[data-dir-interest]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            try {
+              const r = await window.TS_API.expressInterest(btn.dataset.dirInterest);
+              showToast(r.alreadySent ? 'Interest already sent to this family.' : 'Interest sent! The family will be notified.');
+            } catch (err) {
+              showToast('Please log in or register as a member to express interest.', true);
+              setTimeout(() => { window.location.href = 'login.html'; }, 1200);
+            }
+          });
+        });
+      } catch (e) {}
+    }
+
+    function resetAll() {
+      form.reset();
+      genderInput.value = 'all';
+      genderPills.forEach(b => b.classList.toggle('active', b.dataset.dirGender === 'all'));
+      if (sortSel) sortSel.value = 'featured';
+      loadDirectory();
+    }
+
+    genderPills.forEach(btn => {
+      btn.addEventListener('click', () => {
+        genderInput.value = btn.dataset.dirGender || 'all';
+        genderPills.forEach(b => b.classList.toggle('active', b === btn));
+        loadDirectory();
+      });
+    });
+
+    form.addEventListener('submit', e => { e.preventDefault(); loadDirectory(); });
+    form.querySelectorAll('select').forEach(s => s.addEventListener('change', loadDirectory));
+    sortSel?.addEventListener('change', loadDirectory);
+    document.getElementById('dirResetFilters')?.addEventListener('click', resetAll);
+
+    loadDirectory();
+  }
+
+  /* ---------- Interactive Orbital Sphere Culture Gallery ---------- */
+  function initSphereGallery() {
+    const arc = document.getElementById('sphereArc');
+    if (!arc) return;
+    const cards = Array.from(arc.querySelectorAll('.sphere-card'));
+    if (!cards.length) return;
+    let offset = 0;
+    const label = document.getElementById('sphereActiveLabel');
+
+    function updateSlots() {
+      const n = cards.length;
+      cards.forEach((card, i) => {
+        const slot = (i - offset + n) % n;
+        card.setAttribute('data-slot', String(slot));
+        card.style.order = String(slot);
+        if (slot === 2 && label) {
+          const cap = card.querySelector('.sphere-cap strong');
+          if (cap) label.textContent = cap.textContent;
+        }
+      });
+    }
+
+    cards.forEach((card, i) => {
+      card.addEventListener('click', () => {
+        offset = (i - 2 + cards.length) % cards.length;
+        updateSlots();
+      });
+    });
+
+    document.getElementById('spherePrev')?.addEventListener('click', () => {
+      offset = (offset - 1 + cards.length) % cards.length;
+      updateSlots();
+    });
+    document.getElementById('sphereNext')?.addEventListener('click', () => {
+      offset = (offset + 1) % cards.length;
+      updateSlots();
+    });
+
+    updateSlots();
+  }
+
+  /* ---------- Interactive Compatibility & Family Values Calculator ---------- */
+  function initCompatCalculator() {
+    const panel = document.getElementById('compatCalcPanel');
+    if (!panel) return;
+    const state = { cultural: 94, family: 96, lifestyle: 92, relocation: 93 };
+    panel.querySelectorAll('.compat-opt.active').forEach(btn => {
+      if (btn.dataset.group) state[btn.dataset.group] = Number(btn.dataset.score || 92);
+    });
+    const ring = document.getElementById('compatRingArc');
+    const scoreEl = document.getElementById('compatScoreText');
+    const tierEl = document.getElementById('compatTierTitle');
+    const noteEl = document.getElementById('compatInsightNote');
+
+    const INSIGHTS = {
+      high: 'Strong multi-generational harmony: our verified families with similar background and flexible career goals match cleanly in Mumbai, Pune & metro hubs.',
+      balanced: 'Warm modern-traditional balance: prioritize verified profiles with open family values and shared cultural milestones.',
+      flexible: 'Adaptive metropolitan outlook: our AI & RM team can blend regional roots with cosmopolitan city preferences.'
+    };
+
+    function recalc() {
+      const avg = Math.round((state.cultural + state.family + state.lifestyle + state.relocation) / 4);
+      if (scoreEl) scoreEl.textContent = avg + '%';
+      if (ring) {
+        const circ = 2 * Math.PI * 32;
+        ring.style.strokeDasharray = circ.toFixed(1);
+        ring.style.strokeDashoffset = (circ * (1 - avg / 100)).toFixed(1);
+      }
+      if (tierEl && noteEl) {
+        if (avg >= 93) {
+          tierEl.textContent = 'Divine Harmony Profile';
+          noteEl.textContent = INSIGHTS.high;
+        } else if (avg >= 87) {
+          tierEl.textContent = 'Balanced Family Saath';
+          noteEl.textContent = INSIGHTS.balanced;
+        } else {
+          tierEl.textContent = 'Modern Open Match';
+          noteEl.textContent = INSIGHTS.flexible;
+        }
+      }
+    }
+
+    panel.querySelectorAll('.compat-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const grp = btn.dataset.group;
+        panel.querySelectorAll(`.compat-opt[data-group="${grp}"]`).forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state[grp] = Number(btn.dataset.score || 90);
+        recalc();
+      });
+    });
+
+    recalc();
+  }
+
+  /* ---------- Quick Match Interactive Swipe Discovery Card ---------- */
+  async function initSwipeDeck() {
+    const card = document.getElementById('swipeDeckCard');
+    if (!card || !window.TS_API) return;
+    let profiles = [];
+    let idx = 0;
+
+    try {
+      const res = await window.TS_API.getFeaturedProfiles({ gender: 'all' });
+      profiles = res.profiles || [];
+    } catch (e) {}
+    if (!profiles.length) return;
+
+    const photo = card.querySelector('[data-sw-photo]');
+    const badge = card.querySelector('[data-sw-badge]');
+    const nameEl = card.querySelector('[data-sw-name]');
+    const cityEl = card.querySelector('[data-sw-city]');
+    const eduEl = card.querySelector('[data-sw-edu]');
+    const occEl = card.querySelector('[data-sw-occ]');
+    const aboutEl = card.querySelector('[data-sw-about]');
+    const countEl = document.getElementById('swipeCounter');
+
+    function renderCard() {
+      const p = profiles[idx];
+      if (!p) return;
+      photo.src = p.profile_photo;
+      photo.alt = p.firstName;
+      badge.textContent = `${p.roleTag} · ${p.religion}`;
+      nameEl.textContent = `${p.firstName}, ${p.age}`;
+      cityEl.textContent = `${p.city}, ${p.state} · ${p.height}`;
+      eduEl.textContent = p.education;
+      occEl.textContent = p.occupation;
+      aboutEl.textContent = p.about || 'Verified matrimonial profile.';
+      if (countEl) countEl.textContent = `${idx + 1} / ${profiles.length}`;
+    }
+
+    function advance(dirClass) {
+      card.classList.add(dirClass);
+      setTimeout(() => {
+        idx = (idx + 1) % profiles.length;
+        renderCard();
+        card.classList.remove(dirClass);
+      }, 240);
+    }
+
+    document.getElementById('swipePassBtn')?.addEventListener('click', () => advance('exit-left'));
+    document.getElementById('swipeInfoBtn')?.addEventListener('click', () => {
+      if (profiles[idx]) openProfileModal(profiles[idx]);
+    });
+    document.getElementById('swipeLikeBtn')?.addEventListener('click', async () => {
+      const cur = profiles[idx];
+      try {
+        const r = await window.TS_API.expressInterest(cur.id);
+        showToast(r.alreadySent ? `Interest already sent to ${cur.firstName}.` : `Interest expressed in ${cur.firstName}!`);
+        advance('exit-right');
+      } catch (err) {
+        showToast('Sign in or register free to send Express Interest.', true);
+        advance('exit-right');
+      }
+    });
+
+    renderCard();
   }
 })();

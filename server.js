@@ -92,7 +92,7 @@ function createInitialDb() {
         profile_for: 'admin',
         created_by: 'System',
         full_name: 'Tuzhi Saath Administrator',
-        city: 'Pune',
+        city: 'Mumbai',
         state: 'Maharashtra',
         country: 'India',
         profile_photo: 'assets/logo.png',
@@ -312,6 +312,218 @@ function createInitialDb() {
       }
     },
     {
+      id: 'usr_bride_3',
+      username: 'meera_k',
+      email: 'meera@tujhisaath.com',
+      mobile: '9822088112',
+      role: 'user',
+      status: 'active',
+      verificationStatus: 'verified',
+      membershipPlan: 'Assisted',
+      passwordHash: hashPassword('Member@2026'),
+      createdAt: '2026-11-12T09:30:00.000Z',
+      updatedAt: now,
+      profile: {
+        profile_for: 'bride',
+        created_by: 'Parent',
+        full_name: 'Meera Nair',
+        dob: '1999-09-12',
+        height: '5\' 5"',
+        marital_status: 'Never married',
+        mother_tongue: 'Marathi',
+        diet: 'Vegetarian',
+        complexion: 'Fair',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        country: 'India',
+        about: 'Lead Product Designer from IDC IIT Bombay, classical Bharatanatyam dancer who values warmth, humour, and mutual respect.',
+        religion: 'Hindu',
+        caste: 'Brahmin',
+        sub_caste: 'Saraswat',
+        community: 'Goud Saraswat',
+        gotra: 'Kaushik',
+        rashi: 'Tula',
+        manglik: 'No',
+        education: 'Post Graduate',
+        degree: 'M.Des (IIT Bombay)',
+        occupation: 'Private job',
+        company: 'Studio Kalakaar Digital',
+        income: '20+ LPA',
+        work_location: 'Mumbai',
+        father_name: 'Suresh Nair',
+        father_occupation: 'Marine Chief Engineer',
+        mother_name: 'Lakshmi Nair',
+        mother_occupation: 'Classical Vocalist',
+        brothers: '0',
+        sisters: '1',
+        family_type: 'Nuclear',
+        native_place: 'Thane',
+        profile_photo: 'assets/images/real/bride-4.jpg',
+        photos: ['assets/images/real/couple-celebration.jpg'],
+        id_type: 'Passport',
+        id_document_name: 'passport_meera.jpg'
+      }
+    },
+    {
+      id: 'usr_groom_3',
+      username: 'kabir_d',
+      email: 'kabir@tujhisaath.com',
+      mobile: '9822088223',
+      role: 'user',
+      status: 'active',
+      verificationStatus: 'verified',
+      membershipPlan: 'Assisted',
+      passwordHash: hashPassword('Member@2026'),
+      createdAt: '2026-11-15T11:45:00.000Z',
+      updatedAt: now,
+      profile: {
+        profile_for: 'groom',
+        created_by: 'Self',
+        full_name: 'Kabir Deshpande',
+        dob: '1995-07-08',
+        height: '6\' 0"',
+        marital_status: 'Never married',
+        mother_tongue: 'Marathi',
+        diet: 'Vegetarian',
+        complexion: 'Fair',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        country: 'India',
+        about: 'Vice President in Renewable Infrastructure Finance in BKC Mumbai. Enjoys trekking in Sahyadris, reading history, and quiet family dinners.',
+        religion: 'Hindu',
+        caste: 'Brahmin',
+        sub_caste: 'Deshastha',
+        community: 'Deshastha Brahmin',
+        gotra: 'Jamadagni',
+        rashi: 'Vrishchik',
+        manglik: 'No',
+        education: 'Post Graduate',
+        degree: 'MBA Finance (IIM Kozhikode)',
+        occupation: 'Private job',
+        company: 'SuryaGreen Capital BKC',
+        income: '20+ LPA',
+        work_location: 'Mumbai',
+        father_name: 'Arvind Deshpande',
+        father_occupation: 'Retd. Chief Engineer',
+        mother_name: 'Pallavi Deshpande',
+        mother_occupation: 'Pediatrician',
+        brothers: '1',
+        sisters: '0',
+        family_type: 'Nuclear',
+        native_place: 'Pune',
+        profile_photo: 'assets/images/real/groom-1.jpg',
+        photos: [],
+        id_type: 'PAN Card',
+        id_document_name: 'pan_kabir.pdf'
+      }
+    },
+    {
+      id: 'usr_bride_4',
+      username: 'rhea_s',
+      email: 'rhea@tujhisaath.com',
+      mobile: '9822088334',
+      role: 'user',
+      status: 'active',
+      verificationStatus: 'verified',
+      membershipPlan: 'Premium',
+      passwordHash: hashPassword('Member@2026'),
+      createdAt: '2026-11-20T14:15:00.000Z',
+      updatedAt: now,
+      profile: {
+        profile_for: 'bride',
+        created_by: 'Parent',
+        full_name: 'Rhea Sawant',
+        dob: '2000-11-27',
+        height: '5\' 6"',
+        marital_status: 'Never married',
+        mother_tongue: 'Marathi',
+        diet: 'Non-vegetarian',
+        complexion: 'Wheatish',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        country: 'India',
+        about: 'MDS Pediatric Dentist running a boutique clinic in Bandra. Cheerful, empathetic, and closely bonded with both traditional and modern values.',
+        religion: 'Hindu',
+        caste: 'Maratha',
+        sub_caste: '96 Kuli',
+        community: 'Maratha',
+        gotra: 'Bharadwaj',
+        rashi: 'Dhanu',
+        manglik: 'No',
+        education: 'Doctorate',
+        degree: 'MDS Pediatric Dentistry',
+        occupation: 'Doctor',
+        company: 'SmileCraft Bandra Clinic',
+        income: '10–20 LPA',
+        work_location: 'Mumbai',
+        father_name: 'Milind Sawant',
+        father_occupation: 'Orthopedic Surgeon',
+        mother_name: 'Dr. Rohini Sawant',
+        mother_occupation: 'Gynecologist',
+        brothers: '1',
+        sisters: '0',
+        family_type: 'Nuclear',
+        native_place: 'Sindhudurg',
+        profile_photo: 'assets/images/real/bride-5.jpg',
+        photos: [],
+        id_type: 'Aadhaar Card',
+        id_document_name: 'aadhaar_rhea.pdf'
+      }
+    },
+    {
+      id: 'usr_groom_4',
+      username: 'vikram_g',
+      email: 'vikram@tujhisaath.com',
+      mobile: '9822088445',
+      role: 'user',
+      status: 'active',
+      verificationStatus: 'verified',
+      membershipPlan: 'Premium',
+      passwordHash: hashPassword('Member@2026'),
+      createdAt: '2026-11-24T16:10:00.000Z',
+      updatedAt: now,
+      profile: {
+        profile_for: 'groom',
+        created_by: 'Self',
+        full_name: 'Vikramaditya Gokhale',
+        dob: '1997-04-03',
+        height: '5\' 10"',
+        marital_status: 'Never married',
+        mother_tongue: 'Marathi',
+        diet: 'Vegetarian',
+        complexion: 'Wheatish',
+        city: 'Pune',
+        state: 'Maharashtra',
+        country: 'India',
+        about: 'Technology entrepreneur & Aerospace AI systems architect. Looking for an educated, grounded partner with a warm outlook toward family.',
+        religion: 'Hindu',
+        caste: 'Brahmin',
+        sub_caste: 'Kokanastha',
+        community: 'Chitpavan Brahmin',
+        gotra: 'Gargya',
+        rashi: 'Makar',
+        manglik: 'No',
+        education: 'Post Graduate',
+        degree: 'M.Tech AI & Robotics (IISc)',
+        occupation: 'Business owner',
+        company: 'AeroSense Labs India',
+        income: '20+ LPA',
+        work_location: 'Pune',
+        father_name: 'Madhav Gokhale',
+        father_occupation: 'Industrialist',
+        mother_name: 'Vasudha Gokhale',
+        mother_occupation: 'Interior Designer',
+        brothers: '0',
+        sisters: '1',
+        family_type: 'Joint',
+        native_place: 'Ratnagiri',
+        profile_photo: 'assets/images/real/groom-5.jpg',
+        photos: [],
+        id_type: 'Passport',
+        id_document_name: 'passport_vikram.jpg'
+      }
+    },
+    {
       id: 'usr_groom_pending',
       username: 'rohan_more',
       email: 'rohan.pending@tujhisaath.com',
@@ -441,7 +653,7 @@ function createInitialDb() {
     settings: {
       siteTitle: 'Tuzhi Saath',
       tagline: 'Where Two Souls Find Their Saath',
-      officeAddress: '3rd Floor, Heritage Plaza, FC Road, Shivajinagar, Pune, Maharashtra 411004',
+      officeAddress: 'Suite 304, Heritage Chambers, New Link Road, Andheri West, Mumbai, Maharashtra 400053',
       phone: '+91 98230 45120',
       email: 'info@tujhisaath.com',
       whatsapp: '919823045120',
@@ -508,7 +720,57 @@ function loadDb() {
     fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
     return db;
   }
-  return JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
+  const db = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
+  let migrated = false;
+
+  // Migrate any legacy model-* image paths to verified real photography paths
+  const fallbackMap = {
+    'model-bride-1.jpg': 'assets/images/real/bride-2.jpg',
+    'model-bride-2.jpg': 'assets/images/real/bride-1.jpg',
+    'model-bride-3.jpg': 'assets/images/real/bride-4.jpg',
+    'model-groom-1.jpg': 'assets/images/real/groom-4.jpg',
+    'model-groom-2.jpg': 'assets/images/real/groom-2.jpg',
+    'model-groom-3.jpg': 'assets/images/real/groom-1.jpg',
+    'model-couple-1.jpg': 'assets/images/real/couple-outdoors.jpg',
+    'model-couple-2.jpg': 'assets/images/real/couple-celebration.jpg'
+  };
+  const mapPhoto = (p) => {
+    if (!p || typeof p !== 'string') return p;
+    for (const [oldName, newPath] of Object.entries(fallbackMap)) {
+      if (p.includes(oldName)) return newPath;
+    }
+    if (p.startsWith('assets/images/model-')) return 'assets/images/real/bride-2.jpg';
+    return p;
+  };
+
+  if (Array.isArray(db.users)) {
+    for (const u of db.users) {
+      if (u.profile) {
+        const nextPhoto = mapPhoto(u.profile.profile_photo);
+        if (nextPhoto !== u.profile.profile_photo) {
+          u.profile.profile_photo = nextPhoto;
+          migrated = true;
+        }
+        if (Array.isArray(u.profile.photos)) {
+          u.profile.photos = u.profile.photos.map(ph => {
+            const np = mapPhoto(ph);
+            if (np !== ph) migrated = true;
+            return np;
+          });
+        }
+      }
+    }
+  }
+
+  // Migrate legacy Pune office address to Mumbai headquarters
+  if (db.settings && typeof db.settings.officeAddress === 'string' &&
+      (db.settings.officeAddress.includes('FC Road') || db.settings.officeAddress.includes('Shivajinagar, Pune'))) {
+    db.settings.officeAddress = 'Suite 304, Heritage Chambers, New Link Road, Andheri West, Mumbai, Maharashtra 400053';
+    migrated = true;
+  }
+
+  if (migrated) saveDb(db);
+  return db;
 }
 
 function saveDb(db) {
@@ -568,13 +830,17 @@ function sanitizePublicProfile(u) {
     age: calcAge(p.dob) || 26,
     height: p.height || '5\' 5"',
     marital_status: p.marital_status || 'Never married',
-    city: p.city || 'Pune',
+    mother_tongue: p.mother_tongue || 'Marathi',
+    diet: p.diet || 'Vegetarian',
+    city: p.city || 'Mumbai',
     state: p.state || 'Maharashtra',
     religion: p.religion || 'Hindu',
     caste: p.caste || '',
     community: p.community || p.caste || '',
     education: p.degree || p.education || 'Graduate',
     occupation: p.occupation || 'Professional',
+    family_type: p.family_type || 'Nuclear',
+    native_place: p.native_place || '',
     about: p.about || '',
     profile_photo: p.profile_photo || 'assets/images/real/bride-2.jpg',
     verified: u.verificationStatus === 'verified',
@@ -694,6 +960,8 @@ const server = http.createServer(async (req, res) => {
         const gender = parsedUrl.searchParams.get('gender') || 'all';
         const religion = parsedUrl.searchParams.get('religion') || '';
         const city = (parsedUrl.searchParams.get('city') || '').trim().toLowerCase();
+        const marital = (parsedUrl.searchParams.get('marital_status') || '').trim().toLowerCase();
+        const q = (parsedUrl.searchParams.get('q') || '').trim().toLowerCase();
         const minAge = Number(parsedUrl.searchParams.get('minAge') || 18);
         const maxAge = Number(parsedUrl.searchParams.get('maxAge') || 65);
 
@@ -702,7 +970,9 @@ const server = http.createServer(async (req, res) => {
           .map(sanitizePublicProfile)
           .filter(p => (gender === 'all' || p.profile_for === gender))
           .filter(p => (!religion || religion === 'Any' || p.religion === religion))
-          .filter(p => (!city || p.city.toLowerCase().includes(city) || p.state.toLowerCase().includes(city)))
+          .filter(p => (!marital || marital === 'any' || p.marital_status.toLowerCase() === marital))
+          .filter(p => (!city || city === 'all' || p.city.toLowerCase().includes(city) || p.state.toLowerCase().includes(city)))
+          .filter(p => (!q || [p.firstName, p.city, p.community, p.caste, p.education, p.occupation, p.about].join(' ').toLowerCase().includes(q)))
           .filter(p => p.age >= minAge && p.age <= maxAge);
 
         return sendJson(res, 200, { ok: true, profiles: list });

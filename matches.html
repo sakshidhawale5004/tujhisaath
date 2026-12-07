@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verified Matches Directory | Tuzhi Saath</title>
+  <meta name="description" content="Explore ID-verified Indian brides and grooms on Tuzhi Saath. Filter by community, city, education, and age with strict contact privacy.">
+  <link rel="icon" href="assets/favicon.png">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<script src="js/loader.js"></script>
+
+<header class="ts-nav-wrap">
+  <nav class="navbar navbar-expand-lg ts-nav">
+    <div class="container-fluid px-2">
+      <a class="navbar-brand d-flex align-items-center" href="index.html"><img src="assets/logo.png" alt="Tuzhi Saath"></a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-label="Menu"><i class="bi bi-list fs-2 text-danger"></i></button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav mx-auto align-items-lg-center">
+          <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="about.html">About Us</a></li>
+          <li class="nav-item"><a class="nav-link" href="how-it-works.html">How It Works</a></li>
+          <li class="nav-item"><a class="nav-link active" href="matches.html">Matches</a></li>
+          <li class="nav-item"><a class="nav-link" href="membership.html">Membership</a></li>
+          <li class="nav-item"><a class="nav-link" href="partnership.html">Partnership</a></li>
+          <li class="nav-item"><a class="nav-link" href="contact.html">Contact</a></li>
+        </ul>
+        <div class="d-flex flex-wrap gap-2 mt-3 mt-lg-0" id="navAuthCta">
+          <a href="login.html" class="btn btn-ts-outline btn-sm px-3">Login</a>
+          <a href="register.html" class="btn btn-ts btn-sm">Sign Up Free</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<section class="page-hero">
+  <div class="container" data-reveal>
+    <span class="eyebrow-gold">MANUAL ID SCREENED PROFILES</span>
+    <h1>Verified Brides &amp; Grooms</h1>
+    <div class="breadcrumb-ts"><a href="index.html">Home</a><span>/</span><span>Verified Matches</span></div>
+  </div>
+</section>
+
+<section class="sec pt-4">
+  <div class="container">
+    <!-- Quick Highlights Banner -->
+    <div class="row g-3 mb-4" data-reveal>
+      <div class="col-md-4">
+        <div class="stat-metric-box text-start py-3 px-4 d-flex align-items-center gap-3">
+          <div class="icon3d"><i class="bi bi-patch-check-fill"></i></div>
+          <div><strong class="d-block">100% ID Verified Queue</strong><small class="text-muted">Every active profile is reviewed before listing.</small></div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="stat-metric-box text-start py-3 px-4 d-flex align-items-center gap-3">
+          <div class="icon3d gold"><i class="bi bi-shield-lock"></i></div>
+          <div><strong class="d-block">Privacy-Protected Photos</strong><small class="text-muted">Direct phone &amp; email require approved membership.</small></div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="stat-metric-box text-start py-3 px-4 d-flex align-items-center gap-3">
+          <div class="icon3d"><i class="bi bi-whatsapp"></i></div>
+          <div><strong class="d-block">Mumbai Family Assistance</strong><small class="text-muted">Need personalised introductions? <a href="inquiry.html?plan=Assisted">Ask an Advisor</a></small></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter Studio -->
+    <div class="filter-studio mb-4" data-reveal>
+      <form id="matchesFilterForm" class="row g-3 align-items-end">
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold mb-1">Looking For</label>
+          <div class="d-flex gap-1" id="dirGenderPills">
+            <button type="button" class="filter-pill active flex-fill py-2" data-dir-gender="all">All</button>
+            <button type="button" class="filter-pill flex-fill py-2" data-dir-gender="bride">Brides</button>
+            <button type="button" class="filter-pill flex-fill py-2" data-dir-gender="groom">Grooms</button>
+          </div>
+          <input type="hidden" name="gender" value="all" id="dirGenderInput">
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small fw-semibold mb-1">Age Range</label>
+          <select name="ageRange" class="form-select">
+            <option value="18-65" selected>All Ages</option>
+            <option value="21-26">21 – 26 yrs</option>
+            <option value="25-30">25 – 30 yrs</option>
+            <option value="28-35">28 – 35 yrs</option>
+            <option value="32-45">32 – 45 yrs</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small fw-semibold mb-1">City</label>
+          <select name="city" class="form-select">
+            <option value="">All Cities</option>
+            <option value="Mumbai">Mumbai</option>
+            <option value="Pune">Pune</option>
+            <option value="Thane">Thane</option>
+            <option value="Nashik">Nashik</option>
+            <option value="Kolhapur">Kolhapur</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small fw-semibold mb-1">Religion</label>
+          <select name="religion" class="form-select">
+            <option value="Any">Any</option>
+            <option value="Hindu">Hindu</option>
+            <option value="Jain">Jain</option>
+            <option value="Buddhist">Buddhist</option>
+            <option value="Sikh">Sikh</option>
+            <option value="Christian">Christian</option>
+            <option value="Muslim">Muslim</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label small fw-semibold mb-1">Keyword (Degree, Caste, Profession)</label>
+          <div class="input-group">
+            <input name="q" class="form-control" placeholder="e.g. CA, IIT, Brahmin, Doctor">
+            <button class="btn btn-ts" type="submit" aria-label="Search Matches"><i class="bi bi-search"></i></button>
+          </div>
+        </div>
+      </form>
+      <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 pt-3 border-top gap-2">
+        <div class="small text-muted"><strong id="matchesCountLabel" class="text-dark">0</strong> verified profiles shown</div>
+        <div class="d-flex align-items-center gap-2">
+          <label class="small text-muted mb-0">Sort:</label>
+          <select id="matchesSortSelect" class="form-select form-select-sm pe-5" style="width:auto;">
+            <option value="featured">Recommended</option>
+            <option value="ageAsc">Age: Youngest First</option>
+            <option value="ageDesc">Age: Older First</option>
+          </select>
+          <button type="button" class="btn btn-sm btn-link text-danger text-decoration-none p-0 ms-2" id="dirResetFilters">Reset Filters</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Directory Grid -->
+    <div class="row g-4" id="matchesDirectoryGrid"></div>
+
+    <!-- Curated Assistance CTA -->
+    <div class="mt-5 p-4 p-lg-5 rounded-4 text-white position-relative overflow-hidden" style="background:linear-gradient(135deg,#581B29 0%,#340B15 100%);" data-reveal>
+      <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+          <span class="eyebrow-gold" style="color:var(--ts-gold-2);">PRIVATE MEMBER ACCESS</span>
+          <h3 class="text-white mb-2">Want Full Family Bio, Photos &amp; Verified Contact Details?</h3>
+          <p class="mb-0 text-white-50">Register your profile free in minutes or speak with our Mumbai Assisted Concierge team for handpicked introductions.</p>
+        </div>
+        <div class="col-lg-4 text-lg-end d-flex flex-wrap gap-2 justify-content-lg-end">
+          <a href="register.html" class="btn btn-gold">Register Profile Free</a>
+          <a href="membership.html" class="btn btn-outline-light">View Membership</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="ts-footer">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-4"><img src="assets/logo-white.png" alt="Tuzhi Saath" height="54" class="mb-3"><p class="small">India’s trusted, family-friendly matrimonial platform combining manual ID verification, cultural awareness &amp; dedicated human guidance.</p>
+        <div class="social mt-3"><a href="#"><i class="bi bi-facebook"></i></a><a href="#"><i class="bi bi-instagram"></i></a><a data-wa><i class="bi bi-whatsapp"></i></a><a href="#"><i class="bi bi-youtube"></i></a></div></div>
+      <div class="col-6 col-lg-2"><h6>Quick Links</h6><ul><li><a href="index.html">Home</a></li><li><a href="about.html">About Tuzhi Saath</a></li><li><a href="how-it-works.html">How It Works</a></li><li><a href="matches.html">Verified Matches</a></li><li><a href="membership.html">Membership</a></li></ul></div>
+      <div class="col-6 col-lg-3"><h6>Members &amp; Help</h6><ul><li><a href="register.html">Matrimony Registration</a></li><li><a href="login.html">User &amp; Admin Login</a></li><li><a href="inquiry.html">Inquiry Form</a></li><li><a href="partnership.html">Partnership</a></li><li><a href="privacy-policy.html">Privacy Policy</a></li><li><a href="terms.html">Terms &amp; Conditions</a></li></ul></div>
+      <div class="col-lg-3"><h6>Get In Touch</h6><ul class="small"><li><i class="bi bi-envelope me-2 text-warning"></i><a href="mailto:info@tujhisaath.com" data-cfg="email">info@tujhisaath.com</a></li><li><i class="bi bi-telephone me-2 text-warning"></i><a href="tel:+919823045120" data-cfg="phone">+91 98230 45120</a></li><li><i class="bi bi-geo-alt me-2 text-warning"></i><span data-cfg="officeAddress">Andheri West, Mumbai, Maharashtra</span></li><li class="mt-3"><a href="contact.html" class="btn btn-gold btn-sm px-3">Contact Us</a></li></ul></div>
+    </div>
+    <hr class="ts-footer-divider my-4">
+    <div class="d-flex flex-wrap justify-content-between small opacity-75"><span>© <span id="yr"></span> Tuzhi Saath. All rights reserved.</span><span>Designed &amp; developed by Digital Coyotes</span></div>
+  </div>
+</footer>
+
+<!-- Profile Preview Modal -->
+<div class="modal fade" id="profilePreviewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 overflow-hidden">
+      <div class="position-relative">
+        <img data-mp-photo src="assets/images/real/bride-2.jpg" alt="Profile Photo" class="w-100" style="height:280px;object-fit:cover;object-position:center top;">
+        <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3 bg-dark bg-opacity-50 rounded-circle p-2" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <span class="badge rounded-pill text-bg-primary mb-2"><i class="bi bi-patch-check-fill me-1"></i>ID Verified Profile</span>
+        <h4 class="mb-0" data-mp-name></h4>
+        <p class="text-muted small mb-3" data-mp-sub></p>
+        <p class="small mb-3" data-mp-about></p>
+        <div class="row g-2 small bg-light rounded-3 p-3 mb-3">
+          <div class="col-6"><strong>Location:</strong><br><span data-mp-loc></span></div>
+          <div class="col-6"><strong>Community:</strong><br><span data-mp-comm></span></div>
+          <div class="col-6"><strong>Education:</strong><br><span data-mp-edu></span></div>
+          <div class="col-6"><strong>Occupation:</strong><br><span data-mp-occ></span></div>
+        </div>
+        <div class="alert alert-warning small py-2 mb-3"><i class="bi bi-lock me-1"></i>Full contact details &amp; family gallery are visible after login.</div>
+        <div class="d-flex gap-2">
+          <a href="register.html" class="btn btn-ts flex-grow-1">Register Free</a>
+          <a href="login.html" class="btn btn-ts-outline flex-grow-1">Member Login</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<a data-wa class="wa-float" aria-label="Chat on WhatsApp"><i class="bi bi-whatsapp"></i></a>
+<button class="to-top" aria-label="Back to top"><i class="bi bi-arrow-up"></i></button>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script src="js/main.js"></script>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+</body>
+</html>

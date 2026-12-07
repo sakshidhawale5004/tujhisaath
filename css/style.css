@@ -1425,3 +1425,332 @@ section { position: relative; }
   .stepper .st span { font-size: 0.88rem; width: 34px; height: 34px; }
   .assurance-strip { grid-template-columns: 1fr; }
 }
+
+/* =========================================================
+   WOW SECTIONS: ORBITAL SPHERE GALLERY, AI ATELIER, COMPATIBILITY & SWIPE
+   ========================================================= */
+.sphere-sec {
+  padding: 88px 0 76px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FAF6F1 55%, #FFFFFF 100%);
+  overflow: hidden;
+  position: relative;
+}
+.sphere-stage {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  padding: 58px 0 28px;
+}
+.sphere-arc {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: 0 12px;
+}
+.sphere-card {
+  position: relative;
+  flex: 0 0 250px;
+  height: 335px;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 24px 50px -22px rgba(52, 11, 21, 0.34);
+  cursor: pointer;
+  transition: transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.45s ease, opacity 0.45s ease;
+  background: var(--ts-blush);
+}
+.sphere-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  display: block;
+  transition: transform 0.65s ease;
+}
+.sphere-card:hover img { transform: scale(1.06); }
+.sphere-cap {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 46px 16px 14px;
+  background: linear-gradient(180deg, rgba(22, 6, 10, 0) 0%, rgba(30, 7, 13, 0.86) 100%);
+  color: #fff;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.sphere-card[data-slot="2"] .sphere-cap,
+.sphere-card:hover .sphere-cap {
+  opacity: 1;
+  transform: translateY(0);
+}
+.sphere-cap small {
+  display: block;
+  font-size: 0.68rem;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--ts-gold-2);
+  font-weight: 700;
+}
+.sphere-cap strong {
+  font-family: var(--f-head);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+/* Concave orbital slots on desktop */
+.sphere-card[data-slot="0"] { transform: translateY(-54px) rotate(-14deg) scale(0.92); opacity: 0.88; }
+.sphere-card[data-slot="1"] { transform: translateY(-18px) rotate(-6deg) scale(0.97); z-index: 2; }
+.sphere-card[data-slot="2"] {
+  transform: translateY(10px) rotate(0deg) scale(1.05);
+  z-index: 5;
+  box-shadow: 0 32px 66px -20px rgba(88, 27, 41, 0.45);
+}
+.sphere-card[data-slot="3"] { transform: translateY(-18px) rotate(6deg) scale(0.97); z-index: 2; }
+.sphere-card[data-slot="4"] { transform: translateY(-54px) rotate(14deg) scale(0.92); opacity: 0.88; }
+.sphere-card:hover {
+  z-index: 8;
+  box-shadow: 0 34px 70px -18px rgba(88, 27, 41, 0.5);
+}
+.sphere-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: #fff;
+  border: 1px solid rgba(200, 157, 84, 0.35);
+  border-radius: 999px;
+  padding: 5px 12px;
+  box-shadow: var(--ts-shadow-sm);
+}
+.sphere-nav-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: var(--ts-cream);
+  color: var(--ts-maroon);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.sphere-nav-btn:hover { background: var(--ts-maroon); color: #fff; }
+
+/* AI Concierge Atelier Section */
+.ai-atelier-sec {
+  padding: 84px 0;
+  background: radial-gradient(circle at 12% 20%, #FFF7EE 0%, #FAF6F1 55%, #F5EBE0 100%);
+  position: relative;
+}
+.ai-frame {
+  position: relative;
+  border-radius: 28px;
+  overflow: hidden;
+  border: 1.5px solid rgba(200, 157, 84, 0.48);
+  box-shadow: var(--ts-shadow);
+  background: #1B090E;
+}
+.ai-frame img {
+  width: 100%;
+  height: 460px;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+}
+.ai-float-badge {
+  position: absolute;
+  bottom: 18px;
+  left: 18px;
+  right: 18px;
+  background: rgba(34, 9, 16, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(234, 208, 151, 0.38);
+  border-radius: 18px;
+  padding: 14px 18px;
+  color: #fff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ai-pill-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(200, 157, 84, 0.16);
+  color: var(--ts-maroon);
+  border: 1px solid rgba(200, 157, 84, 0.35);
+}
+
+/* Compatibility Calculator & Interactive Swipe Deck */
+.compat-panel {
+  background: #fff;
+  border-radius: 26px;
+  padding: 32px;
+  border: 1px solid rgba(200, 157, 84, 0.32);
+  box-shadow: var(--ts-shadow-sm);
+  height: 100%;
+}
+.compat-opt-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.compat-opt {
+  border: 1px solid rgba(88, 27, 41, 0.18);
+  background: var(--ts-cream);
+  color: var(--ts-ink);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.compat-opt.active, .compat-opt:hover {
+  background: var(--ts-maroon);
+  color: #fff;
+  border-color: var(--ts-maroon);
+}
+.compat-score-box {
+  background: linear-gradient(135deg, #581B29 0%, #340B15 100%);
+  color: #fff;
+  border-radius: 20px;
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.compat-ring {
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.compat-ring svg { transform: rotate(-90deg); width: 78px; height: 78px; }
+.compat-ring .ring-val {
+  position: absolute;
+  font-family: var(--f-head);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--ts-gold-2);
+}
+
+.swipe-panel {
+  background: #fff;
+  border-radius: 26px;
+  padding: 28px;
+  border: 1px solid rgba(200, 157, 84, 0.32);
+  box-shadow: var(--ts-shadow-sm);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.swipe-card {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid rgba(88, 27, 41, 0.1);
+  background: var(--ts-cream);
+  box-shadow: 0 20px 44px -22px rgba(52, 11, 21, 0.3);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.35s ease;
+}
+.swipe-card.exit-left { transform: translateX(-48px) rotate(-6deg); opacity: 0; }
+.swipe-card.exit-right { transform: translateX(48px) rotate(6deg); opacity: 0; }
+.swipe-card-photo {
+  position: relative;
+  height: 300px;
+  background: var(--ts-blush);
+}
+.swipe-card-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 15%;
+  display: block;
+}
+.swipe-card-body { padding: 18px 20px; }
+.swipe-ctrl-bar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-top: 18px;
+}
+.swipe-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1px solid rgba(88, 27, 41, 0.18);
+  background: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 1.25rem;
+  cursor: pointer;
+  box-shadow: var(--ts-shadow-sm);
+  transition: all 0.25s ease;
+}
+.swipe-btn.pass { color: var(--ts-muted); }
+.swipe-btn.pass:hover { background: #fbeaea; color: var(--ts-red); border-color: var(--ts-red); transform: scale(1.06); }
+.swipe-btn.info { color: var(--ts-maroon); width: 44px; height: 44px; font-size: 1.05rem; }
+.swipe-btn.info:hover { background: var(--ts-cream); border-color: var(--ts-maroon); transform: scale(1.06); }
+.swipe-btn.like {
+  background: linear-gradient(135deg, #D63A3A, #581B29);
+  color: #fff;
+  border: none;
+  width: 58px;
+  height: 58px;
+}
+.swipe-btn.like:hover { transform: scale(1.08); box-shadow: 0 12px 24px -8px rgba(214, 58, 58, 0.55); }
+
+/* Filter Studio & Comparison Table */
+.filter-studio {
+  background: #fff;
+  border-radius: 22px;
+  padding: 24px;
+  border: 1px solid rgba(200, 157, 84, 0.3);
+  box-shadow: var(--ts-shadow-sm);
+}
+.compare-table-wrap {
+  background: #fff;
+  border-radius: 24px;
+  border: 1px solid rgba(200, 157, 84, 0.28);
+  box-shadow: var(--ts-shadow-sm);
+  overflow: hidden;
+}
+.compare-table-wrap th {
+  font-family: var(--f-head);
+  font-size: 1.25rem;
+  padding: 18px 16px;
+}
+.compare-table-wrap td { padding: 14px 16px; vertical-align: middle; font-size: 0.9rem; }
+.compare-col-feat { background: rgba(250, 246, 241, 0.9); font-weight: 600; }
+
+@media (max-width: 991px) {
+  .sphere-arc { gap: 14px; }
+  .sphere-card { flex: 0 0 210px; height: 280px; }
+  .sphere-card[data-slot="0"], .sphere-card[data-slot="4"] { opacity: 0.65; }
+}
+@media (max-width: 767px) {
+  .sphere-stage { padding: 34px 0 18px; }
+  .sphere-arc { gap: 10px; }
+  .sphere-card { flex: 0 0 190px; height: 256px; border-radius: 18px; }
+  .sphere-card[data-slot="0"], .sphere-card[data-slot="4"] { display: none; }
+  .sphere-card[data-slot="1"] { transform: translateY(-10px) rotate(-5deg) scale(0.92); opacity: 0.72; }
+  .sphere-card[data-slot="2"] { transform: translateY(4px) rotate(0deg) scale(1); }
+  .sphere-card[data-slot="3"] { transform: translateY(-10px) rotate(5deg) scale(0.92); opacity: 0.72; }
+  .ai-frame img { height: 340px; }
+  .compat-panel, .swipe-panel { padding: 20px; }
+  .swipe-card-photo { height: 250px; }
+}
