@@ -1,0 +1,330 @@
+/* =========================================================
+   Tuzhi Saath — Super Admin Dashboard Logic
+   ========================================================= */
+(function () {
+  'use strict';
+
+  const esc = s => window.TS_API.escapeHtml(s);
+  let overview = null;
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    await refreshOverview();
+    initTabs();
+    initSearchAndFilters();
+    initEditUserForm();
+    initSettingsForm();
+    initLogout();
+  });
+
+  async function refreshOverview() {
+    try {
+      overview = await window.TS_API.adminGetOverview();
+      document.getElementById('adminApp').style.display = 'block';
+      document.getElementById('adminGate').style.display = 'none';
+      renderKpis();
+      renderBreakdownAndActivity();
+      renderUsersTable();
+      renderInquiriesTable();
+      renderPartnersTable();
+      hydrateSettingsForm();
+    } catch (err) {
+      document.getElementById('adminGate').style.display = 'block';
+      document.getElementById('adminApp').style.display = 'none';
+    }
+  }
+
+  function initTabs() {
+    document.querySelectorAll('#adminNav .nav-link').forEach(link => {
+      link.addEventListener('click', () => {
+        document.querySelectorAll('#adminNav .nav-link').forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+        const tab = link.dataset.tab;
+        document.querySelectorAll('.admin-pane').forEach(p => p.classList.toggle('d-none', p.id !== 'atab-' + tab));
+      });
+    });
+  }
+
+  function renderKpis() {
+    const s = overview.stats;
+    const cards = [
+      { label: 'Total Registrations', val: s.totalUsers, icon: 'bi-people-fill', note: `${s.brides} Brides · ${s.grooms} Grooms` },
+      { label: 'Pending ID Approvals', val: s.pendingUsers, icon: 'bi-hourglass-split', note: `${s.activeUsers} Active profiles` },
+      { label: 'New Inquiries', val: s.newInquiries, icon: 'bi-envelope-exclamation', note: `${s.totalInquiries} Total inquiries` },
+      { label: 'Approved Partners', val: s.approvedPartners, icon: 'bi-building-check', note: `${s.pendingPartnerships} Pending review` }
+    ];
+    document.getElementById('adminKpis').innerHTML = cards.map(c => `
+      <div class="col-6 col-xl-3">
+        <div class="kpi-card">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="small text-muted fw-semibold">${esc(c.label)}</div>
+              <div class="kpi-num mt-1">${esc(c.val)}</div>
+            </div>
+            <i class="bi ${esc(c.icon)} fs-4 text-danger opacity-75"></i>
+          </div>
+          <div class="small text-muted mt-2">${esc(c.note)}</div>
+        </div>
+      </div>`).join('');
+  }
+
+  function renderBreakdownAndActivity() {
+    const s = overview.stats;
+    const total = Math.max(1, s.totalUsers);
+    const barRow = (lbl, val, cls) => {
+      const pct = Math.round((val / total) * 100);
+      return `<div class="mb-3"><div class="d-flex justify-content-between small fw-semibold mb-1"><span>${esc(lbl)}</span><span>${val} (${pct}%)</span></div><div class="progress" style="height:8px"><div class="progress-bar ${cls}" style="width:${pct}%"></div></div></div>`;
+    };
+    document.getElementById('adminStatsBreakdown').innerHTML =
+      barRow('Active & Verified Profiles', s.activeUsers, 'bg-success') +
+      barRow('Pending ID Verification', s.pendingUsers, 'bg-warning') +
+      barRow('Deactivated Accounts', s.deactivatedUsers, 'bg-danger') +
+      barRow('Bride Profiles', s.brides, 'bg-danger bg-opacity-75') +
+      barRow('Groom Profiles', s.grooms, 'bg-primary bg-opacity-75');
+
+    const log = overview.activityLog || [];
+    document.getElementById('adminActivityList').innerHTML = log.length
+      ? log.map(a => `<div class="py-2 border-bottom d-flex justify-content-between gap-2"><span>${esc(a.text)}</span><span class="text-muted text-nowrap">${new Date(a.time).toLocaleDateString()}</span></div>`).join('')
+      : '<p class="text-muted mb-0">No activity recorded yet.</p>';
+  }
+
+  function initSearchAndFilters() {
+    document.getElementById('adminUserSearch')?.addEventListener('input', renderUsersTable);
+    document.getElementById('adminUserStatusFilter')?.addEventListener('change', renderUsersTable);
+  }
+
+  function renderUsersTable() {
+    const q = (document.getElementById('adminUserSearch')?.value || '').trim().toLowerCase();
+    const st = document.getElementById('adminUserStatusFilter')?.value || 'all';
+    const rows = (overview.users || []).filter(u => {
+      const p = u.profile || {};
+      const matchSt = st === 'all' || u.status === st;
+      const hay = `${p.full_name || ''} ${u.email || ''} ${p.city || ''} ${u.username || ''}`.toLowerCase();
+      return matchSt && (!q || hay.includes(q));
+    });
+
+    const tbody = document.getElementById('adminUsersBody');
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No matching users found.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = rows.map(u => {
+      const p = u.profile || {};
+      return `
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <img src="${esc(p.profile_photo || 'assets/images/real/bride-2.jpg')}" width="42" height="42" class="rounded-circle object-fit-cover" style="object-position:center top;">
+              <div>
+                <strong class="d-block">${esc(p.full_name || u.username)}</strong>
+                <small class="text-muted">${esc(u.email)} · ${esc(u.mobile)}</small>
+              </div>
+            </div>
+          </td>
+          <td><span class="text-capitalize fw-semibold">${esc(p.profile_for || 'member')}</span><br><small class="text-muted">${esc(p.city || '—')}, ${esc(p.state || '')} · ${esc(p.completionPct || 0)}% complete</small></td>
+          <td><span class="status-pill status-${esc(u.verificationStatus)}">${esc(u.verificationStatus)}</span><br><small class="text-muted">${esc(p.id_type || 'N/A')}</small></td>
+          <td><span class="status-pill status-${esc(u.status)}">${esc(u.status)}</span></td>
+          <td>${esc(u.membershipPlan || 'Basic')}</td>
+          <td>
+            <div class="d-flex flex-wrap gap-1">
+              ${u.status !== 'active' ? `<button class="btn btn-sm btn-success" data-act="approve" data-id="${esc(u.id)}" title="Approve &amp; Activate"><i class="bi bi-check-lg"></i></button>` : ''}
+              ${u.status === 'active' ? `<button class="btn btn-sm btn-outline-warning" data-act="deactivate" data-id="${esc(u.id)}" title="Deactivate"><i class="bi bi-pause-circle"></i></button>` : ''}
+              <button class="btn btn-sm btn-outline-primary" data-act="edit" data-id="${esc(u.id)}" title="Edit"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-sm btn-outline-danger" data-act="delete" data-id="${esc(u.id)}" title="Delete"><i class="bi bi-trash"></i></button>
+            </div>
+          </td>
+        </tr>`;
+    }).join('');
+
+    tbody.querySelectorAll('[data-act]').forEach(btn => btn.addEventListener('click', async () => {
+      const id = btn.dataset.id;
+      const act = btn.dataset.act;
+      const user = overview.users.find(x => x.id === id);
+      if (!user) return;
+      if (act === 'approve') {
+        await window.TS_API.adminUpdateUser(id, { status: 'active', verificationStatus: 'verified' });
+        window.tsShowToast('User approved, ID verified & profile activated.');
+        await refreshOverview();
+      } else if (act === 'deactivate') {
+        await window.TS_API.adminUpdateUser(id, { status: 'deactivated' });
+        window.tsShowToast('User account deactivated.');
+        await refreshOverview();
+      } else if (act === 'delete') {
+        if (!confirm(`Delete ${user.profile?.full_name || user.username}?`)) return;
+        await window.TS_API.adminDeleteUser(id);
+        window.tsShowToast('User removed.');
+        await refreshOverview();
+      } else if (act === 'edit') {
+        openEditUserModal(user);
+      }
+    }));
+  }
+
+  function openEditUserModal(u) {
+    const f = document.getElementById('editUserModal').querySelector('form');
+    const p = u.profile || {};
+    f.querySelector('[name="userId"]').value = u.id;
+    f.querySelector('[name="full_name"]').value = p.full_name || '';
+    f.querySelector('[name="email"]').value = u.email || '';
+    f.querySelector('[name="mobile"]').value = u.mobile || '';
+    f.querySelector('[name="city"]').value = p.city || '';
+    f.querySelector('[name="occupation"]').value = p.occupation || '';
+    f.querySelector('[name="status"]').value = u.status || 'pending';
+    f.querySelector('[name="verificationStatus"]').value = u.verificationStatus || 'pending';
+    f.querySelector('[name="membershipPlan"]').value = u.membershipPlan || 'Basic';
+    const docLink = p.id_document_url
+      ? `<a href="${esc(p.id_document_url)}" target="_blank" class="ms-2 fw-semibold">Inspect Uploaded ID</a>`
+      : '';
+    document.getElementById('adminIdVaultInfo').innerHTML =
+      `<strong>ID Verification Document:</strong> ${esc(p.id_type || 'Not provided')} — ${esc(p.id_document_name || 'N/A')}${docLink}`;
+    bootstrap.Modal.getOrCreateInstance('#editUserModal').show();
+  }
+
+  function initEditUserForm() {
+    const f = document.getElementById('adminEditUserForm');
+    if (!f) return;
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(f);
+      const id = fd.get('userId');
+      await window.TS_API.adminUpdateUser(id, {
+        email: fd.get('email'),
+        mobile: fd.get('mobile'),
+        status: fd.get('status'),
+        verificationStatus: fd.get('verificationStatus'),
+        membershipPlan: fd.get('membershipPlan'),
+        profile: {
+          full_name: fd.get('full_name'),
+          city: fd.get('city'),
+          occupation: fd.get('occupation')
+        }
+      });
+      bootstrap.Modal.getOrCreateInstance('#editUserModal').hide();
+      window.tsShowToast('User record updated.');
+      await refreshOverview();
+    });
+  }
+
+  function renderInquiriesTable() {
+    const rows = overview.inquiries || [];
+    const tbody = document.getElementById('adminInquiriesBody');
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No inquiries submitted yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(q => `
+      <tr>
+        <td><strong>${esc(q.name)}</strong><br><small class="text-muted">${new Date(q.createdAt).toLocaleDateString()}</small></td>
+        <td>${esc(q.phone)}<br><small class="text-muted">${esc(q.email)}</small></td>
+        <td><strong class="d-block">${esc(q.subject || 'Inquiry')}</strong><span>${esc(q.message)}</span></td>
+        <td><span class="status-pill status-${esc(q.status)}">${esc(q.status)}</span></td>
+        <td>
+          <div class="d-flex gap-1">
+            ${q.status !== 'resolved' ? `<button class="btn btn-sm btn-success" data-inq-res="${esc(q.id)}" title="Mark Resolved"><i class="bi bi-check2-all"></i></button>` : ''}
+            <button class="btn btn-sm btn-outline-danger" data-inq-del="${esc(q.id)}" title="Delete"><i class="bi bi-trash"></i></button>
+          </div>
+        </td>
+      </tr>`).join('');
+
+    tbody.querySelectorAll('[data-inq-res]').forEach(b => b.addEventListener('click', async () => {
+      await window.TS_API.adminUpdateInquiry(b.dataset.inqRes, { status: 'resolved' });
+      window.tsShowToast('Inquiry marked resolved.');
+      await refreshOverview();
+    }));
+    tbody.querySelectorAll('[data-inq-del]').forEach(b => b.addEventListener('click', async () => {
+      await window.TS_API.adminDeleteInquiry(b.dataset.inqDel);
+      window.tsShowToast('Inquiry deleted.');
+      await refreshOverview();
+    }));
+  }
+
+  function renderPartnersTable() {
+    const rows = overview.partnerships || [];
+    const tbody = document.getElementById('adminPartnersBody');
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No partnership applications yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(p => `
+      <tr>
+        <td><strong>${esc(p.org_name)}</strong><br><small class="text-muted">${esc(p.url || '')}</small></td>
+        <td>${esc(p.contact_person)}<br><small class="text-muted">${esc(p.phone)} · ${esc(p.email)}</small></td>
+        <td>${esc(p.type)}<br><small class="text-muted">${esc(p.city || 'India')}</small></td>
+        <td style="max-width:260px">${esc(p.details)}</td>
+        <td><span class="status-pill status-${esc(p.status)}">${esc(p.status)}</span></td>
+        <td>
+          <div class="d-flex gap-1">
+            ${p.status !== 'approved' ? `<button class="btn btn-sm btn-success" data-prt-st="approved" data-id="${esc(p.id)}" title="Approve Partner"><i class="bi bi-check-lg"></i></button>` : ''}
+            ${p.status !== 'rejected' ? `<button class="btn btn-sm btn-outline-warning" data-prt-st="rejected" data-id="${esc(p.id)}" title="Reject"><i class="bi bi-x-lg"></i></button>` : ''}
+            <button class="btn btn-sm btn-outline-danger" data-prt-del="${esc(p.id)}" title="Delete"><i class="bi bi-trash"></i></button>
+          </div>
+        </td>
+      </tr>`).join('');
+
+    tbody.querySelectorAll('[data-prt-st]').forEach(b => b.addEventListener('click', async () => {
+      await window.TS_API.adminUpdatePartnership(b.dataset.id, { status: b.dataset.prtSt });
+      window.tsShowToast(`Partnership marked as ${b.dataset.prtSt}.`);
+      await refreshOverview();
+    }));
+    tbody.querySelectorAll('[data-prt-del]').forEach(b => b.addEventListener('click', async () => {
+      await window.TS_API.adminDeletePartnership(b.dataset.prtDel);
+      window.tsShowToast('Partnership entry deleted.');
+      await refreshOverview();
+    }));
+  }
+
+  function hydrateSettingsForm() {
+    const s = overview.settings || {};
+    const f = document.getElementById('adminSettingsForm');
+    if (!f) return;
+    ['heroHeading', 'heroSubcopy', 'announcementBanner', 'phone', 'whatsapp', 'email', 'officeAddress'].forEach(k => {
+      const inp = f.querySelector(`[name="${k}"]`);
+      if (inp) inp.value = s[k] || '';
+    });
+    const sw = document.getElementById('reqApprovalSwitch');
+    if (sw) sw.checked = s.requireAdminApproval !== false;
+
+    const plansBox = document.getElementById('adminPlansEditor');
+    if (plansBox && Array.isArray(s.plans)) {
+      plansBox.innerHTML = s.plans.map((p, idx) => `
+        <div class="col-md-4">
+          <div class="p-3 border rounded-3 bg-light">
+            <strong class="d-block mb-2">${esc(p.name)}</strong>
+            <label class="form-label small mb-1">Price Text</label>
+            <input class="form-control form-control-sm mb-2" data-plan-price="${idx}" value="${esc(p.price)}">
+            <label class="form-label small mb-1">Validity Note</label>
+            <input class="form-control form-control-sm" data-plan-val="${idx}" value="${esc(p.validity || '')}">
+          </div>
+        </div>`).join('');
+    }
+  }
+
+  function initSettingsForm() {
+    const f = document.getElementById('adminSettingsForm');
+    if (!f) return;
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(f);
+      const patch = Object.fromEntries(fd.entries());
+      patch.requireAdminApproval = !!document.getElementById('reqApprovalSwitch')?.checked;
+      const plans = JSON.parse(JSON.stringify(overview.settings.plans || []));
+      plans.forEach((p, idx) => {
+        const pr = f.querySelector(`[data-plan-price="${idx}"]`);
+        const vl = f.querySelector(`[data-plan-val="${idx}"]`);
+        if (pr) p.price = pr.value;
+        if (vl) p.validity = vl.value;
+      });
+      patch.plans = plans;
+      await window.TS_API.adminSaveSettings(patch);
+      window.tsShowToast('Website content & settings saved!');
+      await refreshOverview();
+    });
+  }
+
+  function initLogout() {
+    document.getElementById('adminLogoutBtn')?.addEventListener('click', async () => {
+      await window.TS_API.logout();
+      window.location.href = 'login.html';
+    });
+  }
+})();

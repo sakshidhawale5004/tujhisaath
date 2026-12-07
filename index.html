@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tuzhi Saath | Trusted Indian Matrimonial Services</title>
+  <meta name="description" content="Tuzhi Saath — a trusted Indian matrimonial platform with ID-verified bride and groom profiles, privacy-first matchmaking, and dedicated family assistance.">
+  <link rel="icon" href="assets/favicon.png">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<script src="js/loader.js"></script>
+
+<!-- ============ FLOATING PILL NAVBAR ============ -->
+<header class="ts-nav-wrap">
+  <nav class="navbar navbar-expand-lg ts-nav">
+    <div class="container-fluid px-2">
+      <a class="navbar-brand d-flex align-items-center" href="index.html">
+        <img src="assets/logo.png" alt="Tuzhi Saath">
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-label="Toggle navigation">
+        <i class="bi bi-list fs-2 text-danger"></i>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav mx-auto align-items-lg-center">
+          <li class="nav-item"><a class="nav-link active" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="about.html">About Us</a></li>
+          <li class="nav-item"><a class="nav-link" href="how-it-works.html">How It Works</a></li>
+          <li class="nav-item"><a class="nav-link" href="#featured-matches">Matches</a></li>
+          <li class="nav-item"><a class="nav-link" href="#membership">Membership</a></li>
+          <li class="nav-item"><a class="nav-link" href="partnership.html">Partnership</a></li>
+          <li class="nav-item"><a class="nav-link" href="contact.html">Contact</a></li>
+        </ul>
+        <div class="d-flex flex-wrap gap-2 mt-3 mt-lg-0" id="navAuthCta">
+          <a href="login.html" class="btn btn-ts-outline btn-sm px-3">Login</a>
+          <a href="register.html" class="btn btn-ts btn-sm">Sign Up Free</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<!-- ============ HERO SECTION (Full-Bleed Real Indian Couple + Frosted Search Card) ============ -->
+<section class="hero" id="home">
+  <canvas id="hero3d" aria-hidden="true"></canvas>
+  <div class="container">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-6">
+        <div class="hero-glass-card" data-reveal="left">
+          <svg class="filigree-ornament" viewBox="0 0 360 54" fill="none" aria-hidden="true">
+            <path d="M180 4 L173 20 L180 28 L187 20 Z" fill="#C89D54"/>
+            <path d="M167 13 C161 18, 165 26, 173 25 C170 20, 171 15, 167 13 Z" fill="#EAD097"/>
+            <path d="M193 13 C199 18, 195 26, 187 25 C190 20, 189 15, 193 13 Z" fill="#EAD097"/>
+            <path d="M162 28 C135 28, 128 8, 108 12 C92 15, 90 34, 104 38 C116 41, 124 28, 112 24" stroke="rgba(255,255,255,0.85)" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M104 28 C78 28, 66 44, 42 40 C26 37, 22 22, 34 18 C43 15, 48 25, 39 28" stroke="rgba(255,255,255,0.75)" stroke-width="1.2" stroke-linecap="round"/>
+            <path d="M198 28 C225 28, 232 8, 252 12 C268 15, 270 34, 256 38 C244 41, 236 28, 248 24" stroke="rgba(255,255,255,0.85)" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M256 28 C282 28, 294 44, 318 40 C334 37, 338 22, 326 18 C317 15, 312 25, 321 28" stroke="rgba(255,255,255,0.75)" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+
+          <h1 data-cfg="heroHeading">Find Your Perfect Match</h1>
+          <p class="hero-sub" data-cfg="heroSubcopy">Verified profiles, Indian family values &amp; dedicated matchmaking guidance.</p>
+
+          <div class="quick-search-box">
+            <div class="qs-title"><i class="bi bi-search-heart me-1 text-warning"></i> Quick Match Search</div>
+            <form id="heroSearchForm">
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="form-label">Looking For</label>
+                  <select name="gender" class="form-select">
+                    <option value="bride" selected>Bride</option>
+                    <option value="groom">Groom</option>
+                    <option value="all">Both</option>
+                  </select>
+                </div>
+                <div class="col-6">
+                  <label class="form-label">Age Range</label>
+                  <select name="ageRange" class="form-select">
+                    <option value="21-26">21 – 26 yrs</option>
+                    <option value="21-35" selected>21 – 35 yrs</option>
+                    <option value="26-32">26 – 32 yrs</option>
+                    <option value="30-42">30 – 42 yrs</option>
+                  </select>
+                </div>
+                <div class="col-6">
+                  <label class="form-label">Religion</label>
+                  <select name="religion" class="form-select">
+                    <option value="Any">Any</option>
+                    <option value="Hindu">Hindu</option>
+                    <option value="Jain">Jain</option>
+                    <option value="Buddhist">Buddhist</option>
+                    <option value="Muslim">Muslim</option>
+                    <option value="Christian">Christian</option>
+                    <option value="Sikh">Sikh</option>
+                  </select>
+                </div>
+                <div class="col-6">
+                  <label class="form-label">City / State</label>
+                  <input type="text" name="city" class="form-control" placeholder="e.g. Pune">
+                </div>
+              </div>
+              <button type="submit" class="btn btn-ts w-100 mt-3 py-2">Show Matches</button>
+            </form>
+          </div>
+
+          <p class="hero-trust-foot">Trusted, Verified &amp; Made for Indian Families</p>
+
+          <svg class="filigree-ornament bottom" viewBox="0 0 360 54" fill="none" aria-hidden="true">
+            <path d="M180 4 L173 20 L180 28 L187 20 Z" fill="#C89D54"/>
+            <path d="M167 13 C161 18, 165 26, 173 25 C170 20, 171 15, 167 13 Z" fill="#EAD097"/>
+            <path d="M193 13 C199 18, 195 26, 187 25 C190 20, 189 15, 193 13 Z" fill="#EAD097"/>
+            <path d="M162 28 C135 28, 128 8, 108 12 C92 15, 90 34, 104 38 C116 41, 124 28, 112 24" stroke="rgba(255,255,255,0.85)" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M104 28 C78 28, 66 44, 42 40 C26 37, 22 22, 34 18 C43 15, 48 25, 39 28" stroke="rgba(255,255,255,0.75)" stroke-width="1.2" stroke-linecap="round"/>
+            <path d="M198 28 C225 28, 232 8, 252 12 C268 15, 270 34, 256 38 C244 41, 236 28, 248 24" stroke="rgba(255,255,255,0.85)" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M256 28 C282 28, 294 44, 318 40 C334 37, 338 22, 326 18 C317 15, 312 25, 321 28" stroke="rgba(255,255,255,0.75)" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="col-lg-6 d-none d-lg-flex flex-column align-items-end justify-content-end" style="min-height: 440px;">
+        <div class="hero-right-badge" data-reveal="right">
+          <i class="bi bi-patch-check-fill"></i>
+          <div>
+            <strong class="d-block">100% ID Checked Before Activation</strong>
+            <small class="text-muted" data-cfg="announcementBanner">Every profile is manually reviewed by our team.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MAROON TRUST RIBBON + ZARI ACCENT ============ -->
+<div class="trust-ribbon">
+  <div class="container">
+    <div class="row g-3 g-lg-4">
+      <div class="col-6 col-lg-3"><div class="trust-pill"><div class="tp-ico"><i class="bi bi-shield-check"></i></div><div><h6>ID Verified Profiles</h6><small>100% document checked</small></div></div></div>
+      <div class="col-6 col-lg-3"><div class="trust-pill"><div class="tp-ico"><i class="bi bi-people"></i></div><div><h6>Family Centered</h6><small>Parents &amp; siblings welcome</small></div></div></div>
+      <div class="col-6 col-lg-3"><div class="trust-pill"><div class="tp-ico"><i class="bi bi-lock"></i></div><div><h6>Safe &amp; Private</h6><small>Your details stay protected</small></div></div></div>
+      <div class="col-6 col-lg-3"><div class="trust-pill"><div class="tp-ico"><i class="bi bi-stars"></i></div><div><h6>Community Aware</h6><small>Religion, caste &amp; gotra match</small></div></div></div>
+    </div>
+  </div>
+</div>
+<div class="zari-strip"></div>
+
+<!-- ============ ABOUT TUZHI SAATH (Real Indian Photography Collage) ============ -->
+<section class="sec about-sec" id="about">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6" data-reveal="left">
+        <span class="eyebrow-gold">ABOUT TUZHI SAATH</span>
+        <h2 class="display-5 mb-3">Welcome to Tuzhi Saath</h2>
+        <div class="about-blush-band">
+          <p class="mb-2">“Tuzhi Saath” means <em>your companionship</em>. We built this home for Indian families seeking a respectful, lifelong bond — combining warm cultural understanding with uncompromising privacy.</p>
+          <p class="mb-0 text-muted small">Every bride and groom registration is individually inspected with Aadhaar, PAN, or Passport verification by our Super Admin team before going live.</p>
+        </div>
+        <ul class="list-unstyled about-list">
+          <li><i class="bi bi-check2-circle"></i><span>Separate Bride &amp; Groom registrations capturing Gotra, Rashi, family &amp; career background</span></li>
+          <li><i class="bi bi-check2-circle"></i><span>Encrypted government ID vault strictly hidden from public profiles</span></li>
+          <li><i class="bi bi-check2-circle"></i><span>Real coordinators reachable directly via WhatsApp, phone &amp; Pune office desk</span></li>
+        </ul>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <a href="register.html" class="btn btn-ts">Make Your Profile</a>
+          <a href="about.html" class="btn btn-ts-outline">Read Our Full Story</a>
+        </div>
+      </div>
+
+      <div class="col-lg-6" data-reveal="right">
+        <div class="about-collage">
+          <div class="mandala-halo"></div>
+          <div class="ac-img position-relative" style="z-index:1">
+            <img src="assets/images/real/couple-outdoors.jpg" alt="Real Indian Wedding Couple in Traditional Garlands">
+          </div>
+          <div class="ac-img stagger position-relative" style="z-index:1">
+            <img src="assets/images/real/hands-jewelry.jpg" alt="Indian Bride in Silk Saree, Gold Jewelry & Bridal Mehndi">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ REGIONAL & COMMUNITY SHOWCASE ============ -->
+<section class="sec bg-white py-5 border-top border-bottom">
+  <div class="container">
+    <div class="sec-title mb-4" data-reveal>
+      <span class="eyebrow-gold">ROOTED IN TRADITION</span>
+      <h2>Explore Communities &amp; Regions</h2>
+      <p class="sub">From Maharashtra’s rich regional heritage to families across India and abroad, filter effortlessly by culture, mother tongue, and values.</p>
+    </div>
+    <div class="row g-3">
+      <div class="col-6 col-md-4 col-lg-2" data-reveal><a href="register.html" class="community-card text-center"><span class="cc-tag">Maharashtra</span><h6 class="fw-bold mb-1">Maratha &amp; 96 Kuli</h6><small class="text-muted">Pune, Satara, Kolhapur</small></a></div>
+      <div class="col-6 col-md-4 col-lg-2" data-reveal data-delay="60"><a href="register.html" class="community-card text-center"><span class="cc-tag">Heritage</span><h6 class="fw-bold mb-1">Brahmin</h6><small class="text-muted">Kokanastha &amp; Deshastha</small></a></div>
+      <div class="col-6 col-md-4 col-lg-2" data-reveal data-delay="120"><a href="register.html" class="community-card text-center"><span class="cc-tag">Community</span><h6 class="fw-bold mb-1">CKP &amp; Saraswat</h6><small class="text-muted">Mumbai, Thane, Konkan</small></a></div>
+      <div class="col-6 col-md-4 col-lg-2" data-reveal data-delay="180"><a href="register.html" class="community-card text-center"><span class="cc-tag">Values</span><h6 class="fw-bold mb-1">Jain &amp; Gujarati</h6><small class="text-muted">Oswal, Digambar, Patel</small></a></div>
+      <div class="col-6 col-md-4 col-lg-2" data-reveal data-delay="240"><a href="register.html" class="community-card text-center"><span class="cc-tag">Inclusive</span><h6 class="fw-bold mb-1">Lingayat &amp; Kunbi</h6><small class="text-muted">Nashik, Nagpur, Sangli</small></a></div>
+      <div class="col-6 col-md-4 col-lg-2" data-reveal data-delay="300"><a href="register.html" class="community-card text-center"><span class="cc-tag">Pan-India</span><h6 class="fw-bold mb-1">All Faiths &amp; NRI</h6><small class="text-muted">Hindu, Sikh, Christian, Muslim</small></a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FEATURED VERIFIED MATCHES (Real Indian Portraits) ============ -->
+<section class="sec matches-sec" id="featured-matches">
+  <div class="container">
+    <div class="sec-title" data-reveal>
+      <span class="eyebrow-gold">CURATED REAL PROFILES</span>
+      <h2>Featured Verified Matches</h2>
+      <p class="sub">Discover authentic, ID-verified Indian bride and groom profiles. Contact details stay protected exclusively for approved members.</p>
+      <div class="divider"></div>
+    </div>
+
+    <div class="match-filter-bar" data-reveal>
+      <button type="button" class="filter-pill active" data-gender="all">All Matches</button>
+      <button type="button" class="filter-pill" data-gender="bride">Brides</button>
+      <button type="button" class="filter-pill" data-gender="groom">Grooms</button>
+    </div>
+
+    <div class="row g-4" id="featuredMatchesGrid"></div>
+
+    <div class="text-center mt-5" data-reveal>
+      <a href="register.html" class="btn btn-ts-outline px-4">Register Free to View All Matches <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ THE TUZHI SAATH DIFFERENCE (Unique Comparison) ============ -->
+<section class="sec" style="background: var(--ts-cream);">
+  <div class="container">
+    <div class="sec-title" data-reveal>
+      <span class="eyebrow-gold">WHY FAMILIES TRUST US</span>
+      <h2>The Tuzhi Saath Difference</h2>
+      <p class="sub">Designed specifically to solve the privacy gaps and fake-profile noise found on ordinary matrimonial portals.</p>
+      <div class="divider"></div>
+    </div>
+    <div class="row g-4 align-items-stretch">
+      <div class="col-lg-6" data-reveal="left">
+        <div class="diff-card standard">
+          <span class="badge rounded-pill text-bg-secondary mb-2">Typical Mass Portals</span>
+          <h3 class="mb-1">Unverified Open Directories</h3>
+          <p class="small text-muted">Where anyone can sign up and contact families without screening.</p>
+          <ul class="diff-list text-muted">
+            <li><i class="bi bi-x-circle text-danger"></i><span>Profiles often go live immediately with zero ID document review</span></li>
+            <li><i class="bi bi-x-circle text-danger"></i><span>Phone numbers exposed publicly or spammed by unsolicited callers</span></li>
+            <li><i class="bi bi-x-circle text-danger"></i><span>Automated chatbots instead of real family matchmaking guidance</span></li>
+            <li><i class="bi bi-x-circle text-danger"></i><span>No involvement from local Samaj Mandals or trusted community networks</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="col-lg-6" data-reveal="right">
+        <div class="diff-card tuzhi">
+          <span class="badge rounded-pill bg-warning text-dark mb-2">The Tuzhi Saath Standard</span>
+          <h3 class="text-white mb-1">Verified, Private &amp; Family-Guided</h3>
+          <p class="small text-white-50">Every member joins a screened, respectful community.</p>
+          <ul class="diff-list">
+            <li><i class="bi bi-check-circle-fill text-warning"></i><span>Manual government ID verification by Super Admin prior to profile activation</span></li>
+            <li><i class="bi bi-check-circle-fill text-warning"></i><span>Private Member Dashboard with strict contact gating &amp; completion tracking</span></li>
+            <li><i class="bi bi-check-circle-fill text-warning"></i><span>Dedicated human assistance on WhatsApp &amp; phone for families and elders</span></li>
+            <li><i class="bi bi-check-circle-fill text-warning"></i><span>Direct collaboration with verified Samaj Mandals &amp; regional bureaus</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HOW IT WORKS ============ -->
+<section class="sec how" id="how">
+  <div class="container">
+    <div class="sec-title" data-reveal>
+      <span class="eyebrow-gold">SIMPLE JOURNEY</span>
+      <h2>How It Works</h2>
+      <p class="sub">Four thoughtful steps from creating your profile to welcoming a new family bond.</p>
+      <div class="divider"></div>
+    </div>
+    <div class="row g-4">
+      <div class="col-sm-6 col-lg-3" data-reveal data-delay="0"><div class="flip" tabindex="0"><div class="flip-inner"><div class="flip-face flip-front"><span class="step-no">01</span><div class="icon3d"><i class="bi bi-pencil-square"></i></div><h4 class="mt-3">Register</h4><p class="flip-hint">Hover or tap for details</p></div><div class="flip-face flip-back"><h4>Register Profile</h4><p>Create a dedicated bride or groom profile with personal, educational, professional &amp; family details.</p></div></div></div></div>
+      <div class="col-sm-6 col-lg-3" data-reveal data-delay="100"><div class="flip" tabindex="0"><div class="flip-inner"><div class="flip-face flip-front"><span class="step-no">02</span><div class="icon3d gold"><i class="bi bi-shield-check"></i></div><h4 class="mt-3">ID Verification</h4><p class="flip-hint">Hover or tap for details</p></div><div class="flip-face flip-back"><h4>Admin Approval</h4><p>Upload your ID securely. Our Super Admin verifies documents before activating your profile.</p></div></div></div></div>
+      <div class="col-sm-6 col-lg-3" data-reveal data-delay="200"><div class="flip" tabindex="0"><div class="flip-inner"><div class="flip-face flip-front"><span class="step-no">03</span><div class="icon3d"><i class="bi bi-search-heart"></i></div><h4 class="mt-3">Discover</h4><p class="flip-hint">Hover or tap for details</p></div><div class="flip-face flip-back"><h4>Smart Discovery</h4><p>Filter verified profiles by age, religion, community, caste, city &amp; profession inside your dashboard.</p></div></div></div></div>
+      <div class="col-sm-6 col-lg-3" data-reveal data-delay="300"><div class="flip" tabindex="0"><div class="flip-inner"><div class="flip-face flip-front"><span class="step-no">04</span><div class="icon3d gold"><i class="bi bi-chat-heart"></i></div><h4 class="mt-3">Connect</h4><p class="flip-hint">Hover or tap for details</p></div><div class="flip-face flip-back"><h4>Connect Safely</h4><p>Express interest and coordinate family introductions with our relationship coordinators supporting you.</p></div></div></div></div>
+    </div>
+    <div class="text-center mt-4"><a href="how-it-works.html" class="btn btn-link fw-semibold text-decoration-none">See Complete 6-Step Verification Guide <i class="bi bi-arrow-right"></i></a></div>
+  </div>
+</section>
+
+<!-- ============ SERVICES ============ -->
+<section class="sec bg-white" id="services">
+  <div class="container">
+    <div class="sec-title" data-reveal>
+      <span class="eyebrow-gold">WHAT WE OFFER</span>
+      <h2>Our Matrimonial Services</h2>
+      <div class="divider"></div>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-4" data-reveal><div class="svc" data-tilt><div class="icon3d"><i class="bi bi-gender-female"></i></div><h4>Bride Profiles</h4><p>Dedicated bride registration capturing personal values, education, career, horoscope &amp; family details.</p></div></div>
+      <div class="col-md-6 col-lg-4" data-reveal data-delay="100"><div class="svc" data-tilt><div class="icon3d gold"><i class="bi bi-gender-male"></i></div><h4>Groom Profiles</h4><p>Dedicated groom registration with verified professional &amp; family background so elders decide confidently.</p></div></div>
+      <div class="col-md-6 col-lg-4" data-reveal data-delay="200"><div class="svc" data-tilt><div class="icon3d"><i class="bi bi-fingerprint"></i></div><h4>ID Document Verification</h4><p>Manual Aadhaar, PAN, Passport, or Voter ID screening keeps the community genuine and respectful.</p></div></div>
+      <div class="col-md-6 col-lg-4" data-reveal><div class="svc" data-tilt><div class="icon3d gold"><i class="bi bi-person-workspace"></i></div><h4>Private Member Dashboard</h4><p>Manage photos, track profile completion %, edit details, change passwords &amp; track interests.</p></div></div>
+      <div class="col-md-6 col-lg-4" data-reveal data-delay="100"><div class="svc" data-tilt><div class="icon3d"><i class="bi bi-whatsapp"></i></div><h4>WhatsApp &amp; Assisted Care</h4><p>Instant support from real matchmaking coordinators right on WhatsApp and phone calls.</p></div></div>
+      <div class="col-md-6 col-lg-4" data-reveal data-delay="200"><div class="svc" data-tilt><div class="icon3d gold"><i class="bi bi-building"></i></div><h4>Samaj &amp; Bureau Partnerships</h4><p>Community mandals, marriage bureaus &amp; wedding planners can apply to partner with Tuzhi Saath directly.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EDITORIAL MONOCHROME BANNER (Real Indian Mehndi) ============ -->
+<section class="editorial-banner">
+  <div class="eb-inner" data-reveal>
+    <span class="eyebrow-gold" style="color: var(--ts-gold-2);">A SACRED PROMISE OF TRUST</span>
+    <h2>Always Walking Beside Your Family Towards a Sacred Union</h2>
+    <button type="button" class="eb-play-btn" data-bs-toggle="modal" data-bs-target="#walkthroughModal" aria-label="View Tuzhi Saath Walkthrough">
+      <i class="bi bi-chevron-right"></i>
+    </button>
+  </div>
+</section>
+
+<!-- ============ MEMBERSHIP PLANS ============ -->
+<section class="sec" id="membership">
+  <div class="container">
+    <div class="sec-title" data-reveal>
+      <span class="eyebrow-gold">MEMBERSHIP &amp; SUBSCRIPTIONS</span>
+      <h2>Membership Plans</h2>
+      <p class="sub">Start free to create and verify your profile. Upgrade anytime for direct contact access or personal assisted matchmaking.</p>
+      <div class="divider"></div>
+    </div>
+    <div class="row g-4 align-items-stretch" id="membershipGrid">
+      <div class="col-md-4"><div class="plan"><h3>Basic</h3><div class="price">Free</div><ul><li><i class="bi bi-check2"></i>Create &amp; edit profile</li><li><i class="bi bi-check2"></i>Upload multiple photos</li><li><i class="bi bi-check2"></i>ID verification badge</li></ul><a href="register.html" class="btn btn-ts-outline w-100">Register Free</a></div></div>
+      <div class="col-md-4"><div class="plan featured"><span class="tag">POPULAR</span><h3>Premium</h3><div class="price">Pricing on request</div><ul><li><i class="bi bi-check2"></i>Everything in Basic</li><li><i class="bi bi-check2"></i>View contact details</li><li><i class="bi bi-check2"></i>Priority profile listing</li></ul><a href="inquiry.html?plan=Premium" class="btn btn-gold w-100">Enquire Now</a></div></div>
+      <div class="col-md-4"><div class="plan"><h3>Assisted</h3><div class="price">Pricing on request</div><ul><li><i class="bi bi-check2"></i>Everything in Premium</li><li><i class="bi bi-check2"></i>Dedicated relationship manager</li><li><i class="bi bi-check2"></i>Family meeting coordination</li></ul><a href="inquiry.html?plan=Assisted" class="btn btn-ts-outline w-100">Talk to Us</a></div></div>
+    </div>
+    <p class="text-center small text-muted mt-4 mb-0"><i class="bi bi-info-circle me-1 text-danger"></i>Final membership plan pricing, validity &amp; online payment terms are confirmed directly with our coordinator.</p>
+  </div>
+</section>
+
+<!-- ============ SUCCESS STORIES CAROUSEL ============ -->
+<section class="stories-sec" id="stories">
+  <div class="container">
+    <div class="sec-title mb-4" data-reveal>
+      <span class="eyebrow-gold">HAPPY FAMILIES</span>
+      <h2>Real Unions, Real Trust</h2>
+    </div>
+    <div class="story-card" id="storyCard" data-reveal>
+      <div class="row g-0 align-items-stretch">
+        <div class="col-md-5">
+          <div class="story-photo-wrap">
+            <img data-st-img src="assets/images/real/couple-outdoors.jpg" alt="Happy Couple Story">
+            <div class="story-loc-pill">
+              <strong data-st-couple>Aarti &amp; Rohan</strong>
+              <span data-st-route>Pune to Mumbai</span>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-7">
+          <div class="story-quote-col h-100">
+            <div class="story-quote-mark">”</div>
+            <p class="fs-5 mb-3" data-st-quote>Tuzhi Saath made our families feel safe from day one.</p>
+            <div class="fw-semibold text-muted small mb-4" data-st-date>• Married Nov 2025</div>
+            <div class="d-flex align-items-center justify-content-between pt-2 border-top">
+              <button type="button" class="story-ctrl-btn" data-st-prev aria-label="Previous story"><i class="bi bi-chevron-left"></i></button>
+              <div class="d-flex gap-2 align-items-center">
+                <button type="button" class="story-dot active" aria-label="Story 1"></button>
+                <button type="button" class="story-dot" aria-label="Story 2"></button>
+                <button type="button" class="story-dot" aria-label="Story 3"></button>
+              </div>
+              <button type="button" class="story-ctrl-btn" data-st-next aria-label="Next story"><i class="bi bi-chevron-right"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FREQUENTLY ASKED QUESTIONS ============ -->
+<section class="sec bg-white" id="faq">
+  <div class="container" style="max-width: 880px;">
+    <div class="sec-title" data-reveal>
+      <span class="eyebrow-gold">COMMON QUESTIONS</span>
+      <h2>Answers for Families &amp; Members</h2>
+      <div class="divider"></div>
+    </div>
+    <div class="accordion faq-accordion" id="homeFaq">
+      <div class="accordion-item">
+        <h2 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#fq1">Who can see my uploaded government ID document?</button></h2>
+        <div id="fq1" class="accordion-collapse collapse show" data-bs-parent="#homeFaq"><div class="accordion-body small text-muted">Only authorised Super Administrators can inspect your Aadhaar, PAN, Passport, or Voter ID strictly for verification. ID documents are never shown publicly or shared with other members.</div></div>
+      </div>
+      <div class="accordion-item">
+        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#fq2">Can parents or siblings register a profile on behalf of a bride or groom?</button></h2>
+        <div id="fq2" class="accordion-collapse collapse" data-bs-parent="#homeFaq"><div class="accordion-body small text-muted">Yes! During registration you can choose "Profile created by: Parent, Sibling, Relative, Friend, or Self" and manage the entire matrimonial profile and incoming interests from your private dashboard.</div></div>
+      </div>
+      <div class="accordion-item">
+        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#fq3">How long does ID verification &amp; profile activation take?</button></h2>
+        <div id="fq3" class="accordion-collapse collapse" data-bs-parent="#homeFaq"><div class="accordion-body small text-muted">Once you finish all 6 registration steps, your account appears in our Super Admin verification queue. Most clear ID submissions are reviewed and activated within 24 hours.</div></div>
+      </div>
+      <div class="accordion-item">
+        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#fq4">Does Tuzhi Saath support community, caste, sub-caste, Gotra &amp; Manglik details?</button></h2>
+        <div id="fq4" class="accordion-collapse collapse" data-bs-parent="#homeFaq"><div class="accordion-body small text-muted">Yes. Step 3 of registration captures Religion, Caste, Sub-Caste, Community, Gotra, Rashi, and Manglik preferences so families can evaluate cultural compatibility respectfully.</div></div>
+      </div>
+      <div class="accordion-item">
+        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#fq5">How can Samaj Mandals or marriage bureaus partner with Tuzhi Saath?</button></h2>
+        <div id="fq5" class="accordion-collapse collapse" data-bs-parent="#homeFaq"><div class="accordion-body small text-muted">Visit our dedicated <a href="partnership.html">Partnership page</a> to submit your organisation’s details. Approved community partners are onboarded directly through the Super Admin console.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONTACT & INQUIRY SECTION ============ -->
+<section class="sec" style="background: var(--ts-cream);" id="contact">
+  <div class="container">
+    <div class="sec-title" data-reveal>
+      <span class="eyebrow-gold">WE ARE HERE FOR YOUR FAMILY</span>
+      <h2>Contact &amp; Inquiry</h2>
+      <p class="sub">Submit an inquiry directly to our team or reach us instantly on WhatsApp and phone.</p>
+      <div class="divider"></div>
+    </div>
+    <div class="row g-4 g-lg-5 align-items-start">
+      <div class="col-lg-5" data-reveal="left">
+        <div class="contact-item"><div class="icon3d"><i class="bi bi-geo-alt"></i></div><div><h5 class="mb-1">Office Address</h5><p class="text-muted mb-0" data-cfg="officeAddress">3rd Floor, Heritage Plaza, FC Road, Pune 411004</p></div></div>
+        <div class="contact-item"><div class="icon3d gold"><i class="bi bi-telephone"></i></div><div><h5 class="mb-1">Phone</h5><p class="mb-0"><a href="tel:+919823045120" data-cfg="phone">+91 98230 45120</a></p></div></div>
+        <div class="contact-item"><div class="icon3d"><i class="bi bi-envelope"></i></div><div><h5 class="mb-1">Email</h5><p class="mb-0"><a href="mailto:info@tujhisaath.com" data-cfg="email">info@tujhisaath.com</a></p></div></div>
+        <div class="contact-item"><div class="icon3d gold"><i class="bi bi-whatsapp"></i></div><div><h5 class="mb-1">WhatsApp</h5><p class="mb-0"><a data-wa class="fw-semibold">Start a direct WhatsApp chat</a></p></div></div>
+      </div>
+      <div class="col-lg-7" data-reveal="right">
+        <form class="form-card ts-form" data-endpoint="inquiry" data-success="Thank you! Your inquiry has been saved and our team will reach out shortly." novalidate>
+          <div class="hp-field" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Full Name *</label><input name="name" class="form-control" required minlength="2"><div class="invalid-feedback">Please enter your name.</div></div>
+            <div class="col-md-6"><label class="form-label">Contact Number *</label><input name="phone" type="tel" class="form-control" required pattern="[0-9+\s-]{10,15}"><div class="invalid-feedback">Enter a valid 10-digit phone number.</div></div>
+            <div class="col-md-6"><label class="form-label">Email *</label><input name="email" type="email" class="form-control" required><div class="invalid-feedback">Enter a valid email.</div></div>
+            <div class="col-md-6"><label class="form-label">Subject</label><input name="subject" class="form-control" placeholder="e.g. Membership, Profile Help"></div>
+            <div class="col-12"><label class="form-label">Inquiry Details *</label><textarea name="message" rows="4" class="form-control" required minlength="10" placeholder="How can Tuzhi Saath assist your family?"></textarea><div class="invalid-feedback">Please enter at least 10 characters.</div></div>
+            <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" id="homeAgree" required><label class="form-check-label small" for="homeAgree">I agree to the <a href="privacy-policy.html">Privacy Policy</a></label></div></div>
+            <div class="col-12"><button class="btn btn-ts px-5"><i class="bi bi-send me-2"></i>Send Inquiry</button></div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DEEP MAROON MULTI-COLUMN FOOTER ============ -->
+<footer class="ts-footer">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <img src="assets/logo-white.png" alt="Tuzhi Saath" height="54" class="mb-3">
+        <p class="small">India’s trusted, family-friendly matrimonial platform combining manual ID verification, cultural awareness &amp; dedicated human guidance.</p>
+        <div class="social mt-3"><a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a><a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a><a data-wa aria-label="WhatsApp"><i class="bi bi-whatsapp"></i></a><a href="#" aria-label="YouTube"><i class="bi bi-youtube"></i></a></div>
+      </div>
+      <div class="col-6 col-lg-2">
+        <h6>Quick Links</h6>
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="about.html">About Tuzhi Saath</a></li>
+          <li><a href="how-it-works.html">How It Works</a></li>
+          <li><a href="index.html#membership">Membership</a></li>
+          <li><a href="javascript:void(0)" onclick="tsReplayIntro && tsReplayIntro()">Replay Intro</a></li>
+        </ul>
+      </div>
+      <div class="col-6 col-lg-3">
+        <h6>Members &amp; Help</h6>
+        <ul>
+          <li><a href="register.html">Matrimony Registration</a></li>
+          <li><a href="login.html">User &amp; Admin Login</a></li>
+          <li><a href="inquiry.html">Inquiry Form</a></li>
+          <li><a href="partnership.html">Partnership</a></li>
+          <li><a href="privacy-policy.html">Privacy Policy</a></li>
+          <li><a href="terms.html">Terms &amp; Conditions</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-3">
+        <h6>Get In Touch</h6>
+        <ul class="small">
+          <li><i class="bi bi-envelope me-2 text-warning"></i><a href="mailto:info@tujhisaath.com" data-cfg="email">info@tujhisaath.com</a></li>
+          <li><i class="bi bi-telephone me-2 text-warning"></i><a href="tel:+919823045120" data-cfg="phone">+91 98230 45120</a></li>
+          <li><i class="bi bi-geo-alt me-2 text-warning"></i><span data-cfg="officeAddress">FC Road, Pune, Maharashtra</span></li>
+          <li class="mt-3"><a href="contact.html" class="btn btn-gold btn-sm px-3">Contact Us</a></li>
+        </ul>
+      </div>
+    </div>
+    <hr class="ts-footer-divider my-4">
+    <div class="d-flex flex-wrap justify-content-between small opacity-75">
+      <span>© <span id="yr"></span> Tuzhi Saath. All rights reserved.</span>
+      <span>Designed &amp; developed by Digital Coyotes</span>
+    </div>
+  </div>
+</footer>
+
+<!-- ============ PROFILE PREVIEW MODAL ============ -->
+<div class="modal fade" id="profilePreviewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 overflow-hidden">
+      <div class="position-relative">
+        <img data-mp-photo src="assets/images/real/bride-2.jpg" alt="Profile Photo" class="w-100" style="height:280px;object-fit:cover;object-position:center top;">
+        <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3 bg-dark bg-opacity-50 rounded-circle p-2" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <span class="badge rounded-pill text-bg-primary mb-2"><i class="bi bi-patch-check-fill me-1"></i>ID Verified Profile</span>
+        <h4 class="mb-0" data-mp-name></h4>
+        <p class="text-muted small mb-3" data-mp-sub></p>
+        <p class="small mb-3" data-mp-about></p>
+        <div class="row g-2 small bg-light rounded-3 p-3 mb-3">
+          <div class="col-6"><strong>Location:</strong><br><span data-mp-loc></span></div>
+          <div class="col-6"><strong>Community:</strong><br><span data-mp-comm></span></div>
+          <div class="col-6"><strong>Education:</strong><br><span data-mp-edu></span></div>
+          <div class="col-6"><strong>Occupation:</strong><br><span data-mp-occ></span></div>
+        </div>
+        <div class="alert alert-warning small py-2 mb-3"><i class="bi bi-lock me-1"></i>Full contact details &amp; family gallery are visible after login.</div>
+        <div class="d-flex gap-2">
+          <a href="register.html" class="btn btn-ts flex-grow-1">Register Free</a>
+          <a href="login.html" class="btn btn-ts-outline flex-grow-1">Member Login</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ WALKTHROUGH MODAL ============ -->
+<div class="modal fade" id="walkthroughModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 rounded-4 p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">How Tuzhi Saath Protects Every Union</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-4"><div class="p-3 rounded-4 bg-light h-100"><strong class="text-danger d-block mb-1">1. Structured Registration</strong><small class="text-muted">Separate bride and groom onboarding with education, career, community &amp; family background.</small></div></div>
+        <div class="col-md-4"><div class="p-3 rounded-4 bg-light h-100"><strong class="text-danger d-block mb-1">2. Human ID Screening</strong><small class="text-muted">Every government ID is checked privately by Super Admin before activating the profile.</small></div></div>
+        <div class="col-md-4"><div class="p-3 rounded-4 bg-light h-100"><strong class="text-danger d-block mb-1">3. Assisted Guidance</strong><small class="text-muted">Dedicated WhatsApp &amp; relationship assistance whenever your family needs support.</small></div></div>
+      </div>
+      <div class="text-end mt-4"><a href="register.html" class="btn btn-ts">Create Your Profile Now</a></div>
+    </div>
+  </div>
+</div>
+
+<a data-wa class="wa-float" aria-label="Chat on WhatsApp"><i class="bi bi-whatsapp"></i></a>
+<button class="to-top" aria-label="Back to top"><i class="bi bi-arrow-up"></i></button>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/api.js"></script>
+<script src="js/main.js"></script>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+</body>
+</html>
