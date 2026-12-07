@@ -684,18 +684,19 @@
     }
   }
 
-  /* ---------- Full Matches Directory Page (matches.html) ---------- */
+  /* ---------- Private Match Pool Summary Page (matches.html) ---------- */
   async function initMatchesDirectory() {
-    const grid = document.getElementById('matchesDirectoryGrid');
+    const summaryBox = document.getElementById('matchSummaryBox');
     const form = document.getElementById('matchesFilterForm');
-    if (!grid || !form || !window.TS_API) return;
+    if (!summaryBox || !form || !window.TS_API) return;
 
     const countLabel = document.getElementById('matchesCountLabel');
-    const sortSel = document.getElementById('matchesSortSelect');
+    const highlightsBox = document.getElementById('matchSummaryHighlights');
+    const actionsBox = document.getElementById('matchSummaryActions');
     const genderInput = document.getElementById('dirGenderInput');
     const genderPills = document.querySelectorAll('[data-dir-gender]');
 
-    // Read URL params if navigated from home calculator / links
+    // Read URL params if navigated from Home Quick Search
     const qs = new URLSearchParams(window.location.search);
     if (qs.get('gender') && ['all', 'bride', 'groom'].includes(qs.get('gender'))) {
       genderInput.value = qs.get('gender');
@@ -705,8 +706,7 @@
       const citySel = form.querySelector('[name="city"]');
       const cityVal = qs.get('city');
       if (citySel && ![...citySel.options].some(o => o.value.toLowerCase() === cityVal.toLowerCase())) {
-        const opt = new Option(cityVal, cityVal, true, true);
-        citySel.add(opt);
+        citySel.add(new Option(cityVal, cityVal, true, true));
       } else if (citySel) {
         const matched = [...citySel.options].find(o => o.value.toLowerCase() === cityVal.toLowerCase());
         if (matched) citySel.value = matched.value;
@@ -723,7 +723,17 @@
     }
     if (qs.get('religion')) form.querySelector('[name="religion"]').value = qs.get('religion');
 
-    async function loadDirectory() {
+    // If user is already signed in, update summary CTA to point directly into private portal
+    try {
+      const me = await window.TS_API.getMe();
+      if (me && me.user && actionsBox) {
+        const dest = me.user.role === 'super_admin' ? 'admin.html' : 'dashboard.html';
+        const label = me.user.role === 'super_admin' ? 'Open Admin Console' : 'Open Private Match Search';
+        actionsBox.innerHTML = `<a href="${dest}" class="btn btn-gold"><i class="bi bi-speedometer2 me-1"></i>${label}</a><a href="inquiry.html?plan=Assisted" class="btn btn-outline-light"><i class="bi bi-whatsapp me-1"></i>Request Assisted Shortlist</a>`;
+      }
+    } catch (e) {}
+
+    async function updateSummary() {
       const fd = new FormData(form);
       const ageParts = String(fd.get('ageRange') || '18-65').split('-');
       const filters = {
@@ -736,64 +746,17 @@
       };
       try {
         const res = await window.TS_API.getFeaturedProfiles(filters);
-        let list = [...(res.profiles || [])];
-        const sortBy = sortSel ? sortSel.value : 'featured';
-        if (sortBy === 'ageAsc') list.sort((a, b) => a.age - b.age);
-        else if (sortBy === 'ageDesc') list.sort((a, b) => b.age - a.age);
-        else list.sort((a, b) => (b.membershipPlan === 'Assisted' ? 2 : b.membershipPlan === 'Premium' ? 1 : 0) - (a.membershipPlan === 'Assisted' ? 2 : a.membershipPlan === 'Premium' ? 1 : 0));
-
+        const list = res.profiles || [];
         if (countLabel) countLabel.textContent = String(list.length);
-        if (!list.length) {
-          grid.innerHTML = '<div class="col-12 text-center py-5 bg-white rounded-4 border"><i class="bi bi-search-heart fs-1 text-danger d-block mb-2"></i><h5>No profiles match those filters yet</h5><p class="small text-muted mb-3">Try broadening city, age, or keyword filters to explore all verified families.</p><button type="button" class="btn btn-ts-outline btn-sm" id="emptyResetBtn">Show All Verified Matches</button></div>';
-          document.getElementById('emptyResetBtn')?.addEventListener('click', resetAll);
-          return;
+        if (highlightsBox) {
+          if (!list.length) {
+            highlightsBox.innerHTML = '<span class="badge bg-white bg-opacity-10 text-white border border-light border-opacity-25 px-3 py-2 text-wrap text-start lh-sm mw-100">No exact match in current filter — try broadening City or Age Range</span>';
+          } else {
+            highlightsBox.innerHTML = list.slice(0, 4).map(p =>
+              `<span class="badge bg-white bg-opacity-10 text-white border border-light border-opacity-25 rounded-pill px-3 py-2 fw-normal text-wrap text-start lh-sm mw-100">${esc(p.roleTag)} · ${esc(p.age)} yrs · ${esc(p.city)} · ${esc(p.education)}</span>`
+            ).join('');
+          }
         }
-
-        grid.innerHTML = list.map(p => `
-          <div class="col-sm-6 col-lg-3">
-            <article class="match-card">
-              <div class="mc-photo">
-                <img src="${esc(p.profile_photo)}" alt="${esc(p.firstName)}" loading="lazy">
-                ${p.verified ? '<span class="badge-verified"><i class="bi bi-check-circle-fill"></i> Verified</span>' : ''}
-                <span class="badge-role-tag">${esc(p.roleTag)} · ${esc(p.religion)}${p.membershipPlan === 'Assisted' ? ' · Concierge' : ''}</span>
-              </div>
-              <div class="mc-body">
-                <div class="mc-head">
-                  <h5 class="mc-name">${esc(p.firstName)}</h5>
-                  <span class="mc-age">${esc(p.age)}</span>
-                </div>
-                <div class="mc-meta">
-                  <div><i class="bi bi-geo-alt text-danger"></i><span>${esc(p.city)}, ${esc(p.state)}</span></div>
-                  <div><i class="bi bi-mortarboard text-danger"></i><span>${esc(p.education)}</span></div>
-                  <div><i class="bi bi-briefcase text-danger"></i><span>${esc(p.occupation)}${p.community ? ' · ' + esc(p.community) : ''}</span></div>
-                </div>
-                <div class="mc-actions">
-                  <button type="button" class="btn-mc-view" data-dir-view="${esc(p.id)}"><i class="bi bi-eye me-1"></i>View</button>
-                  <button type="button" class="btn-mc-interest" data-dir-interest="${esc(p.id)}"><i class="bi bi-heart me-1"></i>Interest</button>
-                </div>
-              </div>
-            </article>
-          </div>
-        `).join('');
-
-        grid.querySelectorAll('[data-dir-view]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const prof = list.find(x => x.id === btn.dataset.dirView);
-            if (prof) openProfileModal(prof);
-          });
-        });
-
-        grid.querySelectorAll('[data-dir-interest]').forEach(btn => {
-          btn.addEventListener('click', async () => {
-            try {
-              const r = await window.TS_API.expressInterest(btn.dataset.dirInterest);
-              showToast(r.alreadySent ? 'Interest already sent to this family.' : 'Interest sent! The family will be notified.');
-            } catch (err) {
-              showToast('Please log in or register as a member to express interest.', true);
-              setTimeout(() => { window.location.href = 'login.html'; }, 1200);
-            }
-          });
-        });
       } catch (e) {}
     }
 
@@ -801,24 +764,22 @@
       form.reset();
       genderInput.value = 'all';
       genderPills.forEach(b => b.classList.toggle('active', b.dataset.dirGender === 'all'));
-      if (sortSel) sortSel.value = 'featured';
-      loadDirectory();
+      updateSummary();
     }
 
     genderPills.forEach(btn => {
       btn.addEventListener('click', () => {
         genderInput.value = btn.dataset.dirGender || 'all';
         genderPills.forEach(b => b.classList.toggle('active', b === btn));
-        loadDirectory();
+        updateSummary();
       });
     });
 
-    form.addEventListener('submit', e => { e.preventDefault(); loadDirectory(); });
-    form.querySelectorAll('select').forEach(s => s.addEventListener('change', loadDirectory));
-    sortSel?.addEventListener('change', loadDirectory);
+    form.addEventListener('submit', e => { e.preventDefault(); updateSummary(); });
+    form.querySelectorAll('select').forEach(s => s.addEventListener('change', updateSummary));
     document.getElementById('dirResetFilters')?.addEventListener('click', resetAll);
 
-    loadDirectory();
+    updateSummary();
   }
 
   /* ---------- Interactive Orbital Sphere Culture Gallery ---------- */

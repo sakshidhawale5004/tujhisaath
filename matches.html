@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Verified Matches Directory | Tuzhi Saath</title>
-  <meta name="description" content="Explore ID-verified Indian brides and grooms on Tuzhi Saath. Filter by community, city, education, and age with strict contact privacy.">
+  <title>Private Verified Matches | Tuzhi Saath</title>
+  <meta name="description" content="Explore how Tuzhi Saath curates ID-verified Indian bride and groom matches with member-only privacy, family compatibility filters, and Mumbai assisted matchmaking.">
   <link rel="icon" href="assets/favicon.png">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
@@ -39,38 +39,45 @@
 
 <section class="page-hero">
   <div class="container" data-reveal>
-    <span class="eyebrow-gold">MANUAL ID SCREENED PROFILES</span>
+    <span class="eyebrow-gold">PRIVATE CURATED MATCHMAKING</span>
     <h1>Verified Brides &amp; Grooms</h1>
-    <div class="breadcrumb-ts"><a href="index.html">Home</a><span>/</span><span>Verified Matches</span></div>
+    <div class="breadcrumb-ts"><a href="index.html">Home</a><span>/</span><span>Matches</span></div>
   </div>
 </section>
 
+<!-- ============ 1. PRIVACY-GATED PREFERENCE AVAILABILITY CHECKER ============ -->
 <section class="sec pt-4">
   <div class="container">
-    <!-- Quick Highlights Banner -->
     <div class="row g-3 mb-4" data-reveal>
       <div class="col-md-4">
         <div class="stat-metric-box text-start py-3 px-4 d-flex align-items-center gap-3">
           <div class="icon3d"><i class="bi bi-patch-check-fill"></i></div>
-          <div><strong class="d-block">100% ID Verified Queue</strong><small class="text-muted">Every active profile is reviewed before listing.</small></div>
+          <div><strong class="d-block">100% ID Verified Queue</strong><small class="text-muted">Every profile is manually screened before activation.</small></div>
         </div>
       </div>
       <div class="col-md-4">
         <div class="stat-metric-box text-start py-3 px-4 d-flex align-items-center gap-3">
           <div class="icon3d gold"><i class="bi bi-shield-lock"></i></div>
-          <div><strong class="d-block">Privacy-Protected Photos</strong><small class="text-muted">Direct phone &amp; email require approved membership.</small></div>
+          <div><strong class="d-block">Member-Only Photos</strong><small class="text-muted">Names &amp; photos stay private outside signed-in accounts.</small></div>
         </div>
       </div>
       <div class="col-md-4">
         <div class="stat-metric-box text-start py-3 px-4 d-flex align-items-center gap-3">
           <div class="icon3d"><i class="bi bi-whatsapp"></i></div>
-          <div><strong class="d-block">Mumbai Family Assistance</strong><small class="text-muted">Need personalised introductions? <a href="inquiry.html?plan=Assisted">Ask an Advisor</a></small></div>
+          <div><strong class="d-block">Mumbai Family Assistance</strong><small class="text-muted">Prefer human shortlisting? <a href="inquiry.html?plan=Assisted">Ask an Advisor</a></small></div>
         </div>
       </div>
     </div>
 
-    <!-- Filter Studio -->
     <div class="filter-studio mb-4" data-reveal>
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+          <span class="ai-pill-tag mb-1"><i class="bi bi-lock"></i> Confidential Availability Check</span>
+          <h3 class="mb-0">Check Verified Matches For Your Preferences</h3>
+        </div>
+        <button type="button" class="btn btn-sm btn-link text-danger text-decoration-none p-0" id="dirResetFilters">Reset Filters</button>
+      </div>
+
       <form id="matchesFilterForm" class="row g-3 align-items-end">
         <div class="col-md-3">
           <label class="form-label small fw-semibold mb-1">Looking For</label>
@@ -115,41 +122,110 @@
           </select>
         </div>
         <div class="col-6 col-md-3">
-          <label class="form-label small fw-semibold mb-1">Keyword (Degree, Caste, Profession)</label>
+          <label class="form-label small fw-semibold mb-1">Keyword (Degree, Caste, Field)</label>
           <div class="input-group">
             <input name="q" class="form-control" placeholder="e.g. CA, IIT, Brahmin, Doctor">
-            <button class="btn btn-ts" type="submit" aria-label="Search Matches"><i class="bi bi-search"></i></button>
+            <button class="btn btn-ts" type="submit" aria-label="Check Matches"><i class="bi bi-search"></i></button>
           </div>
         </div>
       </form>
-      <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 pt-3 border-top gap-2">
-        <div class="small text-muted"><strong id="matchesCountLabel" class="text-dark">0</strong> verified profiles shown</div>
-        <div class="d-flex align-items-center gap-2">
-          <label class="small text-muted mb-0">Sort:</label>
-          <select id="matchesSortSelect" class="form-select form-select-sm pe-5" style="width:auto;">
-            <option value="featured">Recommended</option>
-            <option value="ageAsc">Age: Youngest First</option>
-            <option value="ageDesc">Age: Older First</option>
-          </select>
-          <button type="button" class="btn btn-sm btn-link text-danger text-decoration-none p-0 ms-2" id="dirResetFilters">Reset Filters</button>
+
+      <!-- Privacy-Locked Result Summary Card (Replaces Public Profile Card Grid) -->
+      <div class="mt-4 p-4 p-lg-5 rounded-4 text-white" id="matchSummaryBox" style="background:linear-gradient(135deg,#581B29 0%,#340B15 100%);">
+        <div class="row g-4 align-items-center">
+          <div class="col-lg-8">
+            <span class="badge bg-warning text-dark rounded-pill px-3 py-1 mb-2"><i class="bi bi-shield-fill-check me-1"></i>Verified Private Pool</span>
+            <h2 class="text-white mb-2"><span id="matchesCountLabel">8</span> Verified Profiles Match Your Criteria</h2>
+            <p class="text-white-50 mb-3" id="matchSummarySub">Member photographs, full names, family backgrounds, and verified contact numbers are hidden from public browsing to protect every family’s dignity.</p>
+            <div class="d-flex flex-wrap gap-2" id="matchSummaryHighlights"></div>
+          </div>
+          <div class="col-lg-4 d-flex flex-column gap-2" id="matchSummaryActions">
+            <a href="register.html" class="btn btn-gold"><i class="bi bi-person-plus me-1"></i>Register Free to View Profiles</a>
+            <a href="login.html" class="btn btn-outline-light"><i class="bi bi-box-arrow-in-right me-1"></i>Member Login</a>
+          </div>
         </div>
       </div>
     </div>
+  </div>
+</section>
 
-    <!-- Directory Grid -->
-    <div class="row g-4" id="matchesDirectoryGrid"></div>
+<!-- ============ 2. WHY PROFILES STAY PRIVATE (Architectural Blueprint) ============ -->
+<section class="sec bg-white border-top border-bottom">
+  <div class="container">
+    <div class="row g-5 align-items-center">
+      <div class="col-lg-5" data-reveal="left">
+        <div class="ai-frame">
+          <img src="assets/images/ai/tuzhi-ai-showcase.jpg" alt="Royal Indian Couple Inside Carved Sandstone Palace Arch">
+          <div class="ai-float-badge">
+            <div><strong class="d-block">Privacy-First Introductions</strong><small class="text-white-50">Zero public photo directories or unscreened browsers</small></div>
+            <span class="badge bg-warning text-dark rounded-pill px-3 py-2">Member Vault</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-7" data-reveal="right">
+        <span class="eyebrow-gold">CONFIDENTIALITY BY DESIGN</span>
+        <h2 class="mb-3">How Verified Match Discovery Works Inside Your Dashboard</h2>
+        <p class="text-muted mb-4">Unlike open mass directories that display member photos publicly to anonymous visitors, Tuzhi Saath reserves full biodatas for verified families inside our private member portal.</p>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="p-4 rounded-4 h-100 border" style="background:var(--ts-cream);">
+              <div class="icon3d mb-3" style="width:46px;height:46px;font-size:1.2rem;margin:0;"><i class="bi bi-shield-check"></i></div>
+              <h5 class="mb-1">1. Manual ID Approval</h5>
+              <small class="text-muted">Every Aadhaar, PAN, or Passport submission is verified privately by Super Admin before activating search access.</small>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="p-4 rounded-4 h-100 border" style="background:var(--ts-cream);">
+              <div class="icon3d gold mb-3" style="width:46px;height:46px;font-size:1.2rem;margin:0;"><i class="bi bi-lock-fill"></i></div>
+              <h5 class="mb-1">2. Gated Photos &amp; Contact</h5>
+              <small class="text-muted">View full career, Gotra, Rashi &amp; parent details safely after signing in, with contact numbers strictly gated by plan.</small>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="p-4 rounded-4 h-100 border" style="background:var(--ts-cream);">
+              <div class="icon3d gold mb-3" style="width:46px;height:46px;font-size:1.2rem;margin:0;"><i class="bi bi-heart-pulse"></i></div>
+              <h5 class="mb-1">3. Mutual Express Interest</h5>
+              <small class="text-muted">Send structured interest requests so both families can connect respectfully at their own pace.</small>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="p-4 rounded-4 h-100 border" style="background:var(--ts-cream);">
+              <div class="icon3d mb-3" style="width:46px;height:46px;font-size:1.2rem;margin:0;"><i class="bi bi-people-fill"></i></div>
+              <h5 class="mb-1">4. Mumbai Assisted Desk</h5>
+              <small class="text-muted">Upgrade to Assisted Matchmaking for hand-curated biodatas and coordinator-led parent introductions.</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
-    <!-- Curated Assistance CTA -->
+<!-- ============ 3. CURATED COMMUNITIES & PROFESSIONAL CIRCLES ============ -->
+<section class="sec" style="background: var(--ts-cream);">
+  <div class="container">
+    <div class="sec-title mb-4" data-reveal>
+      <span class="eyebrow-gold">COMMUNITIES &amp; CIRCLES</span>
+      <h2>Verified Member Circles Across India</h2>
+      <p class="sub">Register free or explore membership plans to unlock tailored matches within your preferred region, community, and profession.</p>
+      <div class="divider"></div>
+    </div>
+    <div class="row g-3" data-reveal>
+      <div class="col-md-6 col-lg-4"><div class="p-4 bg-white rounded-4 border h-100"><span class="ai-pill-tag mb-2">Maharashtra</span><h5 class="mb-1">Mumbai &amp; MMR Families</h5><p class="small text-muted mb-0">Verified brides &amp; grooms across South Mumbai, Bandra, Andheri, Powai, Thane &amp; Navi Mumbai.</p></div></div>
+      <div class="col-md-6 col-lg-4"><div class="p-4 bg-white rounded-4 border h-100"><span class="ai-pill-tag mb-2">Education &amp; Career</span><h5 class="mb-1">Engineers, Doctors &amp; CAs</h5><p class="small text-muted mb-0">Alumnae &amp; professionals from IIT, IIM, ICAI, medical colleges, and global enterprises.</p></div></div>
+      <div class="col-md-6 col-lg-4"><div class="p-4 bg-white rounded-4 border h-100"><span class="ai-pill-tag mb-2">Heritage</span><h5 class="mb-1">Cultural &amp; Samaj Networks</h5><p class="small text-muted mb-0">Maratha, Brahmin, CKP, Saraswat, Jain, Lingayat &amp; progressive Pan-Indian communities.</p></div></div>
+    </div>
+
     <div class="mt-5 p-4 p-lg-5 rounded-4 text-white position-relative overflow-hidden" style="background:linear-gradient(135deg,#581B29 0%,#340B15 100%);" data-reveal>
       <div class="row align-items-center g-4">
         <div class="col-lg-8">
-          <span class="eyebrow-gold" style="color:var(--ts-gold-2);">PRIVATE MEMBER ACCESS</span>
-          <h3 class="text-white mb-2">Want Full Family Bio, Photos &amp; Verified Contact Details?</h3>
-          <p class="mb-0 text-white-50">Register your profile free in minutes or speak with our Mumbai Assisted Concierge team for handpicked introductions.</p>
+          <span class="eyebrow-gold" style="color:var(--ts-gold-2);">START YOUR JOURNEY</span>
+          <h3 class="text-white mb-2">Ready to View Verified Profiles Inside Your Private Account?</h3>
+          <p class="mb-0 text-white-50">Create your bride or groom profile in minutes or explore Assisted plans guided from our Andheri West, Mumbai office.</p>
         </div>
         <div class="col-lg-4 text-lg-end d-flex flex-wrap gap-2 justify-content-lg-end">
-          <a href="register.html" class="btn btn-gold">Register Profile Free</a>
-          <a href="membership.html" class="btn btn-outline-light">View Membership</a>
+          <a href="register.html" class="btn btn-gold">Create Profile Free</a>
+          <a href="membership.html" class="btn btn-outline-light">Membership Plans</a>
         </div>
       </div>
     </div>
@@ -169,35 +245,6 @@
     <div class="d-flex flex-wrap justify-content-between small opacity-75"><span>© <span id="yr"></span> Tuzhi Saath. All rights reserved.</span><span>Designed &amp; developed by Digital Coyotes</span></div>
   </div>
 </footer>
-
-<!-- Profile Preview Modal -->
-<div class="modal fade" id="profilePreviewModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content border-0 rounded-4 overflow-hidden">
-      <div class="position-relative">
-        <img data-mp-photo src="assets/images/real/bride-2.jpg" alt="Profile Photo" class="w-100" style="height:280px;object-fit:cover;object-position:center top;">
-        <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3 bg-dark bg-opacity-50 rounded-circle p-2" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body p-4">
-        <span class="badge rounded-pill text-bg-primary mb-2"><i class="bi bi-patch-check-fill me-1"></i>ID Verified Profile</span>
-        <h4 class="mb-0" data-mp-name></h4>
-        <p class="text-muted small mb-3" data-mp-sub></p>
-        <p class="small mb-3" data-mp-about></p>
-        <div class="row g-2 small bg-light rounded-3 p-3 mb-3">
-          <div class="col-6"><strong>Location:</strong><br><span data-mp-loc></span></div>
-          <div class="col-6"><strong>Community:</strong><br><span data-mp-comm></span></div>
-          <div class="col-6"><strong>Education:</strong><br><span data-mp-edu></span></div>
-          <div class="col-6"><strong>Occupation:</strong><br><span data-mp-occ></span></div>
-        </div>
-        <div class="alert alert-warning small py-2 mb-3"><i class="bi bi-lock me-1"></i>Full contact details &amp; family gallery are visible after login.</div>
-        <div class="d-flex gap-2">
-          <a href="register.html" class="btn btn-ts flex-grow-1">Register Free</a>
-          <a href="login.html" class="btn btn-ts-outline flex-grow-1">Member Login</a>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
 
 <a data-wa class="wa-float" aria-label="Chat on WhatsApp"><i class="bi bi-whatsapp"></i></a>
 <button class="to-top" aria-label="Back to top"><i class="bi bi-arrow-up"></i></button>

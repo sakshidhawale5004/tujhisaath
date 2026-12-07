@@ -423,7 +423,7 @@ a:hover { color: var(--ts-red); }
   align-items: center;
   padding: 118px 0 72px;
   overflow: hidden;
-  background: #F6ECE0 url('../assets/images/real/hero-couple-portrait.png') right center / cover no-repeat;
+  background: #F6ECE0 url('../assets/Elegant Indian Engagement Portrait.png') right center / cover no-repeat;
 }
 .hero::before {
   content: "";
@@ -432,9 +432,9 @@ a:hover { color: var(--ts-red); }
   z-index: 1;
   background: linear-gradient(
     96deg,
-    rgba(42, 10, 18, 0.42) 0%,
+    rgba(42, 10, 18, 0.40) 0%,
     rgba(42, 10, 18, 0.14) 42%,
-    rgba(255, 248, 240, 0) 74%
+    rgba(255, 248, 240, 0) 72%
   );
 }
 #hero3d {
@@ -1066,15 +1066,20 @@ section { position: relative; }
    INNER PAGES & PORTAL DASHBOARDS
    ========================================================= */
 .page-hero {
-  padding: 138px 0 58px;
+  padding: 148px 0 68px;
   text-align: center;
   position: relative;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 0%, #F4E4D8, transparent 70%), var(--ts-ivory);
+  background:
+    linear-gradient(135deg, rgba(40, 9, 17, 0.78) 0%, rgba(88, 27, 41, 0.62) 52%, rgba(36, 8, 15, 0.80) 100%),
+    url('../assets/HEROSECTIONIMAGE.png') center 22% / cover no-repeat;
+  border-bottom: 3px solid var(--ts-gold);
 }
-.page-hero h1 { font-size: clamp(2.3rem, 4.6vw, 3.5rem); color: var(--ts-deep); }
-.breadcrumb-ts { display: inline-flex; gap: 8px; font-size: 0.88rem; color: var(--ts-muted); }
-.breadcrumb-ts a { text-decoration: none; }
+.page-hero .eyebrow-gold { color: var(--ts-gold-2); }
+.page-hero h1 { font-size: clamp(2.3rem, 4.6vw, 3.5rem); color: #fff; text-shadow: 0 4px 18px rgba(0, 0, 0, 0.32); }
+.breadcrumb-ts { display: inline-flex; gap: 8px; font-size: 0.88rem; color: rgba(255, 255, 255, 0.86); }
+.breadcrumb-ts a { color: var(--ts-gold-2); text-decoration: none; font-weight: 600; }
+.breadcrumb-ts a:hover { color: #fff; }
 
 /* Stepper & Upload (Registration) */
 .who-pick { perspective: 1000px; }
@@ -1116,10 +1121,10 @@ section { position: relative; }
 
 /* Login 3D Flip */
 .auth-wrap {
-  min-height: 100vh;
+  min-height: auto;
   display: flex;
   align-items: center;
-  padding: 112px 0 60px;
+  padding: 54px 0 72px;
   background: radial-gradient(ellipse at 20% 20%, #F8E3D5, transparent 50%), radial-gradient(ellipse at 90% 80%, #F1D9BF, transparent 50%), var(--ts-ivory);
   position: relative;
 }
@@ -1415,7 +1420,8 @@ section { position: relative; }
 
 @media (max-width: 767px) {
   .sec { padding: 68px 0; }
-  .hero { min-height: auto; padding: 102px 0 54px; background-position: 68% center; }
+  .hero { min-height: auto; padding: 102px 0 54px; background-position: 68% 18%; }
+  .page-hero { padding: 122px 0 48px; background-position: 65% 20%; }
   .hero-glass-card { padding: 20px 18px; }
   .about-collage .ac-img img { height: 215px; }
   .about-collage .ac-img.stagger { margin-top: 24px; }
