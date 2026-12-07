@@ -423,7 +423,7 @@ a:hover { color: var(--ts-red); }
   align-items: center;
   padding: 118px 0 72px;
   overflow: hidden;
-  background: #420B17 url('../assets/images/real/hero-couple-wide.jpg') right center / cover no-repeat;
+  background: #F6ECE0 url('../assets/images/real/hero-couple-portrait.png') right center / cover no-repeat;
 }
 .hero::before {
   content: "";
@@ -432,10 +432,9 @@ a:hover { color: var(--ts-red); }
   z-index: 1;
   background: linear-gradient(
     96deg,
-    rgba(36, 9, 16, 0.82) 0%,
-    rgba(48, 12, 22, 0.52) 42%,
-    rgba(48, 12, 22, 0.14) 72%,
-    rgba(36, 9, 16, 0.22) 100%
+    rgba(42, 10, 18, 0.42) 0%,
+    rgba(42, 10, 18, 0.14) 42%,
+    rgba(255, 248, 240, 0) 74%
   );
 }
 #hero3d {
@@ -454,11 +453,11 @@ a:hover { color: var(--ts-red); }
   max-width: 440px;
   padding: 24px 26px 22px;
   border-radius: 26px;
-  background: rgba(46, 17, 25, 0.54);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  box-shadow: 0 32px 64px -20px rgba(15, 3, 6, 0.65);
+  background: rgba(54, 15, 25, 0.72);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(234, 208, 151, 0.44);
+  box-shadow: 0 32px 64px -20px rgba(24, 6, 11, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.2);
   color: #fff;
 }
 .filigree-ornament {
@@ -1369,6 +1368,50 @@ section { position: relative; }
   transition: all 0.2s ease;
 }
 .quick-topic-btn:hover { background: var(--ts-maroon); color: #fff; border-color: var(--ts-maroon); }
+
+/* Luxury Moments Editorial Gallery */
+.luxe-card {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: var(--ts-shadow);
+  border: 1px solid rgba(200, 157, 84, 0.3);
+  height: 100%;
+  min-height: 360px;
+}
+.luxe-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.luxe-card:hover img { transform: scale(1.06); }
+.luxe-card-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 26px 24px;
+  background: linear-gradient(180deg, rgba(22, 6, 10, 0) 40%, rgba(30, 7, 13, 0.86) 100%);
+  color: #fff;
+}
+.luxe-card-overlay span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--ts-gold-2);
+}
+.luxe-card-overlay h4 { color: #fff; font-size: 1.55rem; margin: 4px 0 6px; }
+.luxe-card-overlay p { font-size: 0.85rem; color: rgba(255, 255, 255, 0.86); margin: 0; }
+.svc {
+  border-top: 2px solid rgba(200, 157, 84, 0.16);
+}
+.svc:hover { border-top-color: var(--ts-gold); }
+.plan.featured { border: 1.5px solid rgba(234, 208, 151, 0.55); }
 
 @media (max-width: 767px) {
   .sec { padding: 68px 0; }

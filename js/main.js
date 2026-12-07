@@ -13,21 +13,21 @@
       route: 'Pune to Mumbai',
       quote: 'Tuzhi Saath made our families feel safe from day one. Every detail was verified, our parents spoke comfortably, and we found our lifelong Saath within three months.',
       date: 'Married Nov 2025',
-      image: 'assets/images/real/couple-outdoors.jpg'
+      image: 'assets/images/real/hero-fireworks-couple.jpg'
     },
     {
       couple: 'Snehal & Omkar',
       route: 'Kolhapur to Pune',
       quote: 'The assisted relationship manager understood our cultural preferences and family expectations effortlessly. Forever grateful to the entire Tuzhi Saath team.',
       date: 'Married Feb 2026',
-      image: 'assets/images/real/hero-mandap-1.jpg'
+      image: 'assets/images/real/couple-rose-petals.jpg'
     },
     {
       couple: 'Neha & Pranav',
       route: 'Nashik to Bengaluru',
       quote: 'Privacy and genuine ID verification were our biggest priorities. Meeting through Tuzhi Saath felt as warm and trustworthy as a family introduction.',
       date: 'Married May 2026',
-      image: 'assets/images/real/hands-henna.jpg'
+      image: 'assets/images/real/couple-outdoors.jpg'
     }
   ];
 
