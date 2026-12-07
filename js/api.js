@@ -6,8 +6,8 @@
 (function (global) {
   'use strict';
 
-  const STORAGE_KEY = 'ts_local_db_v3';
-  const SESSION_KEY = 'ts_local_session_v3';
+  const STORAGE_KEY = 'ts_local_db_v4';
+  const SESSION_KEY = 'ts_local_session_v4';
   let detectedMode = null; // 'server' | 'local'
   let modePromise = null;
 
@@ -174,7 +174,7 @@
             education: 'Post Graduate', degree: 'M.Des (IIT Bombay)', occupation: 'Private job', company: 'Studio Kalakaar Digital',
             income: '20+ LPA', work_location: 'Mumbai', father_name: 'Suresh Nair', father_occupation: 'Marine Chief Engineer',
             mother_name: 'Lakshmi Nair', mother_occupation: 'Classical Vocalist', brothers: '0', sisters: '1', family_type: 'Nuclear', native_place: 'Thane',
-            profile_photo: 'assets/images/real/bride-4.jpg', photos: ['assets/images/real/couple-celebration.jpg'], id_type: 'Passport', id_document_name: 'passport_meera.jpg',
+            profile_photo: 'assets/images/real/bride-royal-2.jpg', photos: ['assets/images/real/couple-rose-petals.jpg'], id_type: 'Passport', id_document_name: 'passport_meera.jpg',
             completionPct: 96
           }
         },
@@ -191,7 +191,7 @@
             education: 'Post Graduate', degree: 'MBA Finance (IIM Kozhikode)', occupation: 'Private job', company: 'SuryaGreen Capital BKC',
             income: '20+ LPA', work_location: 'Mumbai', father_name: 'Arvind Deshpande', father_occupation: 'Retd. Chief Engineer',
             mother_name: 'Pallavi Deshpande', mother_occupation: 'Pediatrician', brothers: '1', sisters: '0', family_type: 'Nuclear', native_place: 'Pune',
-            profile_photo: 'assets/images/real/groom-1.jpg', photos: [], id_type: 'PAN Card', id_document_name: 'pan_kabir.pdf',
+            profile_photo: 'assets/images/real/groom-royal-1.jpg', photos: [], id_type: 'PAN Card', id_document_name: 'pan_kabir.pdf',
             completionPct: 96
           }
         },
@@ -208,7 +208,7 @@
             education: 'Doctorate', degree: 'MDS Pediatric Dentistry', occupation: 'Doctor', company: 'SmileCraft Bandra Clinic',
             income: '10–20 LPA', work_location: 'Mumbai', father_name: 'Milind Sawant', father_occupation: 'Orthopedic Surgeon',
             mother_name: 'Dr. Rohini Sawant', mother_occupation: 'Gynecologist', brothers: '1', sisters: '0', family_type: 'Nuclear', native_place: 'Sindhudurg',
-            profile_photo: 'assets/images/real/bride-5.jpg', photos: [], id_type: 'Aadhaar Card', id_document_name: 'aadhaar_rhea.pdf',
+            profile_photo: 'assets/images/real/bride-royal-1.jpg', photos: [], id_type: 'Aadhaar Card', id_document_name: 'aadhaar_rhea.pdf',
             completionPct: 96
           }
         },
@@ -225,7 +225,7 @@
             education: 'Post Graduate', degree: 'M.Tech AI & Robotics (IISc)', occupation: 'Business owner', company: 'AeroSense Labs India',
             income: '20+ LPA', work_location: 'Pune', father_name: 'Madhav Gokhale', father_occupation: 'Industrialist',
             mother_name: 'Vasudha Gokhale', mother_occupation: 'Interior Designer', brothers: '0', sisters: '1', family_type: 'Joint', native_place: 'Ratnagiri',
-            profile_photo: 'assets/images/real/groom-5.jpg', photos: [], id_type: 'Passport', id_document_name: 'passport_vikram.jpg',
+            profile_photo: 'assets/images/real/groom-royal-2.jpg', photos: [], id_type: 'Passport', id_document_name: 'passport_vikram.jpg',
             completionPct: 96
           }
         },

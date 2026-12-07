@@ -358,8 +358,8 @@ function createInitialDb() {
         sisters: '1',
         family_type: 'Nuclear',
         native_place: 'Thane',
-        profile_photo: 'assets/images/real/bride-4.jpg',
-        photos: ['assets/images/real/couple-celebration.jpg'],
+        profile_photo: 'assets/images/real/bride-royal-2.jpg',
+        photos: ['assets/images/real/couple-rose-petals.jpg'],
         id_type: 'Passport',
         id_document_name: 'passport_meera.jpg'
       }
@@ -411,7 +411,7 @@ function createInitialDb() {
         sisters: '0',
         family_type: 'Nuclear',
         native_place: 'Pune',
-        profile_photo: 'assets/images/real/groom-1.jpg',
+        profile_photo: 'assets/images/real/groom-royal-1.jpg',
         photos: [],
         id_type: 'PAN Card',
         id_document_name: 'pan_kabir.pdf'
@@ -464,7 +464,7 @@ function createInitialDb() {
         sisters: '0',
         family_type: 'Nuclear',
         native_place: 'Sindhudurg',
-        profile_photo: 'assets/images/real/bride-5.jpg',
+        profile_photo: 'assets/images/real/bride-royal-1.jpg',
         photos: [],
         id_type: 'Aadhaar Card',
         id_document_name: 'aadhaar_rhea.pdf'
@@ -517,7 +517,7 @@ function createInitialDb() {
         sisters: '1',
         family_type: 'Joint',
         native_place: 'Ratnagiri',
-        profile_photo: 'assets/images/real/groom-5.jpg',
+        profile_photo: 'assets/images/real/groom-royal-2.jpg',
         photos: [],
         id_type: 'Passport',
         id_document_name: 'passport_vikram.jpg'
@@ -727,12 +727,17 @@ function loadDb() {
   const fallbackMap = {
     'model-bride-1.jpg': 'assets/images/real/bride-2.jpg',
     'model-bride-2.jpg': 'assets/images/real/bride-1.jpg',
-    'model-bride-3.jpg': 'assets/images/real/bride-4.jpg',
+    'model-bride-3.jpg': 'assets/images/real/bride-royal-2.jpg',
     'model-groom-1.jpg': 'assets/images/real/groom-4.jpg',
     'model-groom-2.jpg': 'assets/images/real/groom-2.jpg',
-    'model-groom-3.jpg': 'assets/images/real/groom-1.jpg',
+    'model-groom-3.jpg': 'assets/images/real/groom-royal-1.jpg',
     'model-couple-1.jpg': 'assets/images/real/couple-outdoors.jpg',
-    'model-couple-2.jpg': 'assets/images/real/couple-celebration.jpg'
+    'model-couple-2.jpg': 'assets/images/real/couple-rose-petals.jpg',
+    'bride-4.jpg': 'assets/images/real/bride-royal-2.jpg',
+    'bride-5.jpg': 'assets/images/real/bride-royal-1.jpg',
+    'groom-1.jpg': 'assets/images/real/groom-royal-1.jpg',
+    'groom-5.jpg': 'assets/images/real/groom-royal-2.jpg',
+    'couple-celebration.jpg': 'assets/images/real/couple-rose-petals.jpg'
   };
   const mapPhoto = (p) => {
     if (!p || typeof p !== 'string') return p;
