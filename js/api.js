@@ -151,7 +151,14 @@
     let raw = null;
     try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) {}
     if (raw) {
-      try { return JSON.parse(raw); } catch (e) {}
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.settings && parsed.settings.whatsapp === '919823045120') {
+          parsed.settings.whatsapp = '919833194169';
+          saveLocalDb(parsed);
+        }
+        return parsed;
+      } catch (e) {}
     }
     const adminHash = await simpleHash('Admin@Tuzhi2026');
     const now = new Date().toISOString();
@@ -179,7 +186,7 @@
         officeAddress: 'Suite 304, Heritage Chambers, New Link Road, Andheri West, Mumbai, Maharashtra 400053',
         phone: '+91 98230 45120',
         email: 'info@tujhisaath.com',
-        whatsapp: '919823045120',
+        whatsapp: '919833194169',
         announcementBanner: 'Every profile is manually ID-verified by our team before going live.',
         heroHeading: 'Find Your Perfect Match',
         heroSubcopy: 'Verified profiles, Indian family values & dedicated matchmaking guidance.',

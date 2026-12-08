@@ -170,7 +170,7 @@ function createInitialDb() {
       officeAddress: 'Suite 304, Heritage Chambers, New Link Road, Andheri West, Mumbai, Maharashtra 400053',
       phone: '+91 98230 45120',
       email: 'info@tujhisaath.com',
-      whatsapp: '919823045120',
+      whatsapp: '919833194169',
       announcementBanner: 'Every profile is manually ID-verified by our team before going live.',
       heroHeading: 'Find Your Perfect Match',
       heroSubcopy: 'Verified profiles, Indian family values & dedicated matchmaking guidance.',
@@ -284,6 +284,12 @@ function loadDb() {
   if (db.settings && typeof db.settings.officeAddress === 'string' &&
       (db.settings.officeAddress.includes('FC Road') || db.settings.officeAddress.includes('Shivajinagar, Pune'))) {
     db.settings.officeAddress = 'Suite 304, Heritage Chambers, New Link Road, Andheri West, Mumbai, Maharashtra 400053';
+    migrated = true;
+  }
+
+  // Migrate default WhatsApp number to +91 98331 94169
+  if (db.settings && db.settings.whatsapp === '919823045120') {
+    db.settings.whatsapp = '919833194169';
     migrated = true;
   }
 

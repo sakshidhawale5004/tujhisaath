@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  const DEFAULT_WA = '919823045120';
+  const DEFAULT_WA = '919833194169';
   const WA_MSG = 'Namaste Tuzhi Saath, I would like to know more about your matrimonial services.';
 
   const STORIES = [
@@ -115,13 +115,25 @@
     }
   });
 
+  function formatWaDisplay(cleanDigits) {
+    const d = String(cleanDigits || DEFAULT_WA).replace(/[^0-9]/g, '');
+    if (d.length === 12 && d.startsWith('91')) {
+      return `+91 ${d.slice(2, 7)} ${d.slice(7)}`;
+    }
+    return d ? `+${d}` : '+91 98331 94169';
+  }
+
   function applyWhatsApp(waNum) {
     const clean = String(waNum || DEFAULT_WA).replace(/[^0-9]/g, '') || DEFAULT_WA;
     const url = `https://wa.me/${clean}?text=${encodeURIComponent(WA_MSG)}`;
+    const display = formatWaDisplay(clean);
     document.querySelectorAll('[data-wa]').forEach(a => {
       a.href = url;
       a.target = '_blank';
       a.rel = 'noopener';
+    });
+    document.querySelectorAll('[data-cfg="whatsappDisplay"]').forEach(el => {
+      el.textContent = display;
     });
   }
 
