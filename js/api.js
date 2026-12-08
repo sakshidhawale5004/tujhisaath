@@ -6,10 +6,74 @@
 (function (global) {
   'use strict';
 
-  const STORAGE_KEY = 'ts_local_db_v4';
+  const STORAGE_KEY = 'ts_local_db_v5';
   const SESSION_KEY = 'ts_local_session_v4';
+  const IDB_NAME = 'ts_local_uploads_v1';
+  const IDB_STORE = 'files';
   let detectedMode = null; // 'server' | 'local'
   let modePromise = null;
+
+  function openUploadsIdb() {
+    return new Promise((resolve, reject) => {
+      if (!global.indexedDB) return reject(new Error('IDB_UNSUPPORTED'));
+      const req = global.indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+          req.result.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('IDB_OPEN_FAILED'));
+    });
+  }
+
+  async function saveUploadToBrowser(dataUrl, prefix) {
+    if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) return '';
+    const key = `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    try {
+      const idb = await openUploadsIdb();
+      await new Promise((resolve, reject) => {
+        const tx = idb.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(dataUrl, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      idb.close();
+      return `idb:${key}`;
+    } catch (e) {
+      return dataUrl.length <= 450000 ? dataUrl : '';
+    }
+  }
+
+  async function getUploadFromBrowser(ref) {
+    if (!ref || typeof ref !== 'string' || !ref.startsWith('idb:')) return ref || '';
+    const key = ref.slice(4);
+    try {
+      const idb = await openUploadsIdb();
+      const val = await new Promise((resolve, reject) => {
+        const tx = idb.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result || '');
+        req.onerror = () => reject(req.error);
+      });
+      idb.close();
+      return val;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function dataUrlToBlobUrl(dataUrl) {
+    if (!dataUrl || !dataUrl.startsWith('data:')) return dataUrl || '';
+    const parts = dataUrl.split(',');
+    const meta = parts[0] || '';
+    const mimeMatch = meta.match(/^data:([^;]+);base64$/);
+    if (!mimeMatch || parts.length < 2) return dataUrl;
+    const bin = atob(parts[1]);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return URL.createObjectURL(new Blob([bytes], { type: mimeMatch[1] }));
+  }
 
   function escapeHtml(str) {
     return String(str == null ? '' : str)
@@ -64,10 +128,16 @@
       }
       try {
         const ctrl = new AbortController();
-        const tid = setTimeout(() => ctrl.abort(), 700);
+        const tid = setTimeout(() => ctrl.abort(), 1200);
         const r = await fetch('/api/health', { signal: ctrl.signal });
         clearTimeout(tid);
-        detectedMode = r.ok ? 'server' : 'local';
+        const ct = (r.headers.get('content-type') || '').toLowerCase();
+        if (r.ok && ct.includes('application/json')) {
+          const data = await r.json().catch(() => null);
+          detectedMode = data && data.mode === 'server' ? 'server' : 'local';
+        } else {
+          detectedMode = 'local';
+        }
       } catch (e) {
         detectedMode = 'local';
       }
@@ -77,13 +147,13 @@
   }
 
   async function ensureLocalDb() {
+    try { localStorage.removeItem('ts_local_db_v4'); } catch (e) {}
     let raw = null;
     try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) {}
     if (raw) {
       try { return JSON.parse(raw); } catch (e) {}
     }
     const adminHash = await simpleHash('Admin@Tuzhi2026');
-    const memberHash = await simpleHash('Member@2026');
     const now = new Date().toISOString();
     const db = {
       users: [
@@ -92,164 +162,9 @@
           role: 'super_admin', status: 'active', verificationStatus: 'verified', membershipPlan: 'Concierge',
           passwordHash: adminHash, createdAt: now, updatedAt: now,
           profile: { profile_for: 'admin', created_by: 'System', full_name: 'Tuzhi Saath Administrator', city: 'Mumbai', state: 'Maharashtra', country: 'India', profile_photo: 'assets/logo.png', completionPct: 100 }
-        },
-        {
-          id: 'usr_bride_1', username: 'ananya_d', email: 'ananya@tujhisaath.com', mobile: '9822011223',
-          role: 'user', status: 'active', verificationStatus: 'verified', membershipPlan: 'Premium',
-          passwordHash: memberHash, createdAt: '2026-10-12T09:15:00.000Z', updatedAt: now,
-          profile: {
-            profile_for: 'bride', created_by: 'Parent', full_name: 'Ananya Deshmukh', dob: '1999-05-14',
-            height: '5\' 4"', marital_status: 'Never married', mother_tongue: 'Marathi', diet: 'Vegetarian',
-            complexion: 'Fair', city: 'Pune', state: 'Maharashtra', country: 'India',
-            about: 'Warm, family-oriented brand strategist who enjoys classical music, travel, and cultural traditions.',
-            religion: 'Hindu', caste: 'Maratha', sub_caste: '96 Kuli', community: 'Maratha', gotra: 'Kashyap', rashi: 'Vrishabh', manglik: 'No',
-            education: 'Post Graduate', degree: 'MBA Marketing (Pune University)', occupation: 'Private job', company: 'Crestwell Brand Advisory',
-            income: '10–20 LPA', work_location: 'Pune', father_name: 'Rajesh Deshmukh', father_occupation: 'Senior Bank Manager',
-            mother_name: 'Sunita Deshmukh', mother_occupation: 'School Principal', brothers: '1', sisters: '0', family_type: 'Nuclear', native_place: 'Satara',
-            profile_photo: 'assets/images/real/bride-2.jpg', photos: ['assets/images/real/couple-outdoors.jpg'], id_type: 'Aadhaar Card', id_document_name: 'aadhaar_verified.pdf',
-            completionPct: 96
-          }
-        },
-        {
-          id: 'usr_groom_1', username: 'aarav_k', email: 'aarav@tujhisaath.com', mobile: '9822033445',
-          role: 'user', status: 'active', verificationStatus: 'verified', membershipPlan: 'Assisted',
-          passwordHash: memberHash, createdAt: '2026-10-18T11:30:00.000Z', updatedAt: now,
-          profile: {
-            profile_for: 'groom', created_by: 'Self', full_name: 'Aarav Kulkarni', dob: '1997-08-22',
-            height: '5\' 10"', marital_status: 'Never married', mother_tongue: 'Marathi', diet: 'Vegetarian',
-            complexion: 'Wheatish', city: 'Mumbai', state: 'Maharashtra', country: 'India',
-            about: 'Principal cloud architect valuing honesty, family bonds, and balanced modern living.',
-            religion: 'Hindu', caste: 'Brahmin', sub_caste: 'Deshastha', community: 'Brahmin', gotra: 'Bharadwaj', rashi: 'Simha', manglik: 'No',
-            education: 'Graduate', degree: 'B.E. Computer Engineering (VJTI)', occupation: 'Engineer', company: 'FinCloud Systems India',
-            income: '20+ LPA', work_location: 'Mumbai', father_name: 'Prakash Kulkarni', father_occupation: 'Chartered Accountant',
-            mother_name: 'Meena Kulkarni', mother_occupation: 'Homemaker', brothers: '0', sisters: '1', family_type: 'Nuclear', native_place: 'Pune',
-            profile_photo: 'assets/images/real/groom-4.jpg', photos: [], id_type: 'Passport', id_document_name: 'passport_verified.jpg',
-            completionPct: 96
-          }
-        },
-        {
-          id: 'usr_bride_2', username: 'sayali_j', email: 'sayali@tujhisaath.com', mobile: '9822055667',
-          role: 'user', status: 'active', verificationStatus: 'verified', membershipPlan: 'Premium',
-          passwordHash: memberHash, createdAt: '2026-11-02T14:20:00.000Z', updatedAt: now,
-          profile: {
-            profile_for: 'bride', created_by: 'Parent', full_name: 'Sayali Joshi', dob: '2000-02-19',
-            height: '5\' 3"', marital_status: 'Never married', mother_tongue: 'Marathi', diet: 'Vegetarian',
-            complexion: 'Fair', city: 'Nashik', state: 'Maharashtra', country: 'India',
-            about: 'Clinical pharmacist passionate about healthcare innovation, painting, and spending weekends with family.',
-            religion: 'Hindu', caste: 'Brahmin', sub_caste: 'Kokanastha', community: 'Brahmin', gotra: 'Atri', rashi: 'Mithun', manglik: 'No',
-            education: 'Post Graduate', degree: 'M.Pharm Clinical Research', occupation: 'Doctor', company: 'Sahyadri Clinical Labs',
-            income: '6–10 LPA', work_location: 'Nashik', father_name: 'Vilas Joshi', father_occupation: 'Architect',
-            mother_name: 'Anjali Joshi', mother_occupation: 'Professor', brothers: '1', sisters: '0', family_type: 'Joint', native_place: 'Ratnagiri',
-            profile_photo: 'assets/images/real/bride-1.jpg', photos: [], id_type: 'Aadhaar Card', id_document_name: 'aadhaar_sayali.pdf',
-            completionPct: 96
-          }
-        },
-        {
-          id: 'usr_groom_2', username: 'siddharth_p', email: 'siddharth@tujhisaath.com', mobile: '9822077889',
-          role: 'user', status: 'active', verificationStatus: 'verified', membershipPlan: 'Premium',
-          passwordHash: memberHash, createdAt: '2026-11-10T10:00:00.000Z', updatedAt: now,
-          profile: {
-            profile_for: 'groom', created_by: 'Self', full_name: 'Siddharth Patil', dob: '1996-11-04',
-            height: '5\' 11"', marital_status: 'Never married', mother_tongue: 'Marathi', diet: 'Eggetarian',
-            complexion: 'Wheatish', city: 'Kolhapur', state: 'Maharashtra', country: 'India',
-            about: 'Chartered Accountant managing corporate finance; grounded, fitness enthusiast, looking for an understanding life partner.',
-            religion: 'Hindu', caste: 'Maratha', sub_caste: 'Deshmukh', community: 'Maratha', gotra: 'Vashistha', rashi: 'Kanya', manglik: 'No',
-            education: 'Professional (CA / CS / MBBS / LLB)', degree: 'Chartered Accountant (ICAI)', occupation: 'Self-employed / Professional', company: 'Patil & Associates CA',
-            income: '20+ LPA', work_location: 'Pune', father_name: 'Sanjay Patil', father_occupation: 'Agri-Business Owner',
-            mother_name: 'Kavita Patil', mother_occupation: 'Homemaker', brothers: '0', sisters: '2', family_type: 'Joint', native_place: 'Kolhapur',
-            profile_photo: 'assets/images/real/groom-2.jpg', photos: [], id_type: 'PAN Card', id_document_name: 'pan_siddharth.jpg',
-            completionPct: 96
-          }
-        },
-        {
-          id: 'usr_bride_3', username: 'meera_k', email: 'meera@tujhisaath.com', mobile: '9822088112',
-          role: 'user', status: 'active', verificationStatus: 'verified', membershipPlan: 'Assisted',
-          passwordHash: memberHash, createdAt: '2026-11-12T09:30:00.000Z', updatedAt: now,
-          profile: {
-            profile_for: 'bride', created_by: 'Parent', full_name: 'Meera Nair', dob: '1999-09-12',
-            height: '5\' 5"', marital_status: 'Never married', mother_tongue: 'Marathi', diet: 'Vegetarian',
-            complexion: 'Fair', city: 'Mumbai', state: 'Maharashtra', country: 'India',
-            about: 'Lead Product Designer from IDC IIT Bombay, classical Bharatanatyam dancer who values warmth, humour, and mutual respect.',
-            religion: 'Hindu', caste: 'Brahmin', sub_caste: 'Saraswat', community: 'Goud Saraswat', gotra: 'Kaushik', rashi: 'Tula', manglik: 'No',
-            education: 'Post Graduate', degree: 'M.Des (IIT Bombay)', occupation: 'Private job', company: 'Studio Kalakaar Digital',
-            income: '20+ LPA', work_location: 'Mumbai', father_name: 'Suresh Nair', father_occupation: 'Marine Chief Engineer',
-            mother_name: 'Lakshmi Nair', mother_occupation: 'Classical Vocalist', brothers: '0', sisters: '1', family_type: 'Nuclear', native_place: 'Thane',
-            profile_photo: 'assets/images/real/bride-royal-2.jpg', photos: ['assets/images/real/couple-rose-petals.jpg'], id_type: 'Passport', id_document_name: 'passport_meera.jpg',
-            completionPct: 96
-          }
-        },
-        {
-          id: 'usr_groom_3', username: 'kabir_d', email: 'kabir@tujhisaath.com', mobile: '9822088223',
-          role: 'user', status: 'active', verificationStatus: 'verified', membershipPlan: 'Assisted',
-          passwordHash: memberHash, createdAt: '2026-11-15T11:45:00.000Z', updatedAt: now,
-          profile: {
-            profile_for: 'groom', created_by: 'Self', full_name: 'Kabir Deshpande', dob: '1995-07-08',
-            height: '6\' 0"', marital_status: 'Never married', mother_tongue: 'Marathi', diet: 'Vegetarian',
-            complexion: 'Fair', city: 'Mumbai', state: 'Maharashtra', country: 'India',
-            about: 'Vice President in Renewable Infrastructure Finance in BKC Mumbai. Enjoys trekking in Sahyadris, reading history, and quiet family dinners.',
-            religion: 'Hindu', caste: 'Brahmin', sub_caste: 'Deshastha', community: 'Deshastha Brahmin', gotra: 'Jamadagni', rashi: 'Vrishchik', manglik: 'No',
-            education: 'Post Graduate', degree: 'MBA Finance (IIM Kozhikode)', occupation: 'Private job', company: 'SuryaGreen Capital BKC',
-            income: '20+ LPA', work_location: 'Mumbai', father_name: 'Arvind Deshpande', father_occupation: 'Retd. Chief Engineer',
-            mother_name: 'Pallavi Deshpande', mother_occupation: 'Pediatrician', brothers: '1', sisters: '0', family_type: 'Nuclear', native_place: 'Pune',
-            profile_photo: 'assets/images/real/groom-royal-1.jpg', photos: [], id_type: 'PAN Card', id_document_name: 'pan_kabir.pdf',
-            completionPct: 96
-          }
-        },
-        {
-          id: 'usr_bride_4', username: 'rhea_s', email: 'rhea@tujhisaath.com', mobile: '9822088334',
-          role: 'user', status: 'active', verificationStatus: 'verified', membershipPlan: 'Premium',
-          passwordHash: memberHash, createdAt: '2026-11-20T14:15:00.000Z', updatedAt: now,
-          profile: {
-            profile_for: 'bride', created_by: 'Parent', full_name: 'Rhea Sawant', dob: '2000-11-27',
-            height: '5\' 6"', marital_status: 'Never married', mother_tongue: 'Marathi', diet: 'Non-vegetarian',
-            complexion: 'Wheatish', city: 'Mumbai', state: 'Maharashtra', country: 'India',
-            about: 'MDS Pediatric Dentist running a boutique clinic in Bandra. Cheerful, empathetic, and closely bonded with both traditional and modern values.',
-            religion: 'Hindu', caste: 'Maratha', sub_caste: '96 Kuli', community: 'Maratha', gotra: 'Bharadwaj', rashi: 'Dhanu', manglik: 'No',
-            education: 'Doctorate', degree: 'MDS Pediatric Dentistry', occupation: 'Doctor', company: 'SmileCraft Bandra Clinic',
-            income: '10–20 LPA', work_location: 'Mumbai', father_name: 'Milind Sawant', father_occupation: 'Orthopedic Surgeon',
-            mother_name: 'Dr. Rohini Sawant', mother_occupation: 'Gynecologist', brothers: '1', sisters: '0', family_type: 'Nuclear', native_place: 'Sindhudurg',
-            profile_photo: 'assets/images/real/bride-royal-1.jpg', photos: [], id_type: 'Aadhaar Card', id_document_name: 'aadhaar_rhea.pdf',
-            completionPct: 96
-          }
-        },
-        {
-          id: 'usr_groom_4', username: 'vikram_g', email: 'vikram@tujhisaath.com', mobile: '9822088445',
-          role: 'user', status: 'active', verificationStatus: 'verified', membershipPlan: 'Premium',
-          passwordHash: memberHash, createdAt: '2026-11-24T16:10:00.000Z', updatedAt: now,
-          profile: {
-            profile_for: 'groom', created_by: 'Self', full_name: 'Vikramaditya Gokhale', dob: '1997-04-03',
-            height: '5\' 10"', marital_status: 'Never married', mother_tongue: 'Marathi', diet: 'Vegetarian',
-            complexion: 'Wheatish', city: 'Pune', state: 'Maharashtra', country: 'India',
-            about: 'Technology entrepreneur & Aerospace AI systems architect. Looking for an educated, grounded partner with a warm outlook toward family.',
-            religion: 'Hindu', caste: 'Brahmin', sub_caste: 'Kokanastha', community: 'Chitpavan Brahmin', gotra: 'Gargya', rashi: 'Makar', manglik: 'No',
-            education: 'Post Graduate', degree: 'M.Tech AI & Robotics (IISc)', occupation: 'Business owner', company: 'AeroSense Labs India',
-            income: '20+ LPA', work_location: 'Pune', father_name: 'Madhav Gokhale', father_occupation: 'Industrialist',
-            mother_name: 'Vasudha Gokhale', mother_occupation: 'Interior Designer', brothers: '0', sisters: '1', family_type: 'Joint', native_place: 'Ratnagiri',
-            profile_photo: 'assets/images/real/groom-royal-2.jpg', photos: [], id_type: 'Passport', id_document_name: 'passport_vikram.jpg',
-            completionPct: 96
-          }
-        },
-        {
-          id: 'usr_groom_pending', username: 'rohan_more', email: 'rohan.pending@tujhisaath.com', mobile: '9822099110',
-          role: 'user', status: 'pending', verificationStatus: 'pending', membershipPlan: 'Basic',
-          passwordHash: memberHash, createdAt: '2026-12-06T16:40:00.000Z', updatedAt: now,
-          profile: {
-            profile_for: 'groom', created_by: 'Sibling', full_name: 'Rohan More', dob: '1998-03-11',
-            height: '5\' 9"', marital_status: 'Never married', mother_tongue: 'Marathi', diet: 'Non-vegetarian',
-            complexion: 'Wheatish', city: 'Thane', state: 'Maharashtra', country: 'India',
-            about: 'Civil engineer working on metro infrastructure projects; warm-hearted and family focused.',
-            religion: 'Hindu', caste: 'Kunbi', sub_caste: 'Maratha Kunbi', community: 'Maratha', gotra: 'Gautam', rashi: 'Meen', manglik: 'Don\'t know',
-            education: 'Graduate', degree: 'B.Tech Civil Engineering', occupation: 'Government job', company: 'MMR Infrastructure Dept',
-            income: '10–20 LPA', work_location: 'Thane', father_name: 'Mahesh More', father_occupation: 'Retired Officer',
-            mother_name: 'Vandana More', mother_occupation: 'Homemaker', brothers: '1', sisters: '1', family_type: 'Nuclear', native_place: 'Raigad',
-            profile_photo: 'assets/images/real/groom-3.jpg', photos: [], id_type: 'Aadhaar Card', id_document_name: 'aadhaar_rohan_pending.jpg',
-            completionPct: 96
-          }
         }
       ],
-      interests: [
-        { id: 'int_1', fromUserId: 'usr_groom_1', toUserId: 'usr_bride_1', message: 'Namaste, our families share similar values and we would love to connect.', status: 'sent', createdAt: '2026-12-05T10:12:00.000Z' }
-      ],
+      interests: [],
       inquiries: [
         { id: 'inq_1', name: 'Shubhangi Kulkarni', phone: '+91 98231 55410', email: 'shubhangi.k@example.com', subject: 'Assisted Plan Guidance', message: 'Looking for assisted matchmaking options for my daughter based in Pune.', status: 'new', adminNotes: '', emailNotificationQueued: true, createdAt: '2026-12-06T08:45:00.000Z' },
         { id: 'inq_2', name: 'Prashant Sawant', phone: '+91 97650 11892', email: 'prashant.s@example.com', subject: 'Document Verification Query', message: 'Can I upload a masked Aadhaar copy during profile registration?', status: 'resolved', adminNotes: 'Replied via WhatsApp.', emailNotificationQueued: true, createdAt: '2026-12-04T14:20:00.000Z' }
@@ -276,7 +191,6 @@
         ]
       },
       activityLog: [
-        { id: 'act_1', text: 'Rohan More submitted registration awaiting ID verification.', time: '2026-12-06T16:40:00.000Z' },
         { id: 'act_2', text: 'Mangalam Vivaah Kendra submitted a partnership application.', time: '2026-12-06T11:25:00.000Z' },
         { id: 'act_3', text: 'Shubhangi Kulkarni submitted an inquiry on Assisted Plan Guidance.', time: '2026-12-06T08:45:00.000Z' }
       ]
@@ -286,7 +200,11 @@
   }
 
   function saveLocalDb(db) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    } catch (e) {
+      throw new Error('Browser storage is full. Please upload smaller photos or clear older browser data.');
+    }
   }
 
   function sanitizePublicProfile(u) {
@@ -341,7 +259,17 @@
 
   const TS_API = {
     escapeHtml,
+    STORAGE_KEY,
     async getMode() { return detectMode(); },
+    async resolveUploadUrl(ref) {
+      if (!ref) return '';
+      if (ref.startsWith('idb:')) {
+        const dataUrl = await getUploadFromBrowser(ref);
+        return dataUrl ? dataUrlToBlobUrl(dataUrl) : '';
+      }
+      if (ref.startsWith('data:')) return dataUrlToBlobUrl(ref);
+      return ref;
+    },
 
     async getPublicConfig() {
       if (await detectMode() === 'server') return apiReq('GET', '/api/public/config');
@@ -380,28 +308,80 @@
 
     async register(payload) {
       if (await detectMode() === 'server') return apiReq('POST', '/api/auth/register', payload);
+      if (payload.website) throw new Error('Spam check triggered.');
       const db = await ensureLocalDb();
       const email = String(payload.email || '').trim().toLowerCase();
       const username = String(payload.username || '').trim();
-      if (db.users.some(u => u.email === email || u.username.toLowerCase() === username.toLowerCase())) {
+      const password = String(payload.password || '');
+      const full_name = String(payload.full_name || '').trim();
+      if (!email || !username || password.length < 8 || !full_name) {
+        throw new Error('Please complete all required registration fields.');
+      }
+      if (db.users.some(u => u.email.toLowerCase() === email || u.username.toLowerCase() === username.toLowerCase())) {
         throw new Error('Email or username is already registered.');
       }
       const now = new Date().toISOString();
       const reqAppr = db.settings.requireAdminApproval !== false;
+      const defaultPhoto = payload.profile_for === 'groom' ? 'assets/images/real/groom-4.jpg' : 'assets/images/real/bride-2.jpg';
+      const idDocUrl = payload.id_document_data ? await saveUploadToBrowser(payload.id_document_data, 'iddoc') : '';
       const profile = {
-        ...payload,
-        profile_photo: payload.profile_photo_data || (payload.profile_for === 'groom' ? 'assets/images/real/groom-4.jpg' : 'assets/images/real/bride-2.jpg'),
-        photos: payload.photos_data || []
+        profile_for: payload.profile_for === 'groom' ? 'groom' : 'bride',
+        created_by: String(payload.created_by || 'Self'),
+        full_name,
+        dob: String(payload.dob || ''),
+        height: String(payload.height || ''),
+        marital_status: String(payload.marital_status || ''),
+        mother_tongue: String(payload.mother_tongue || ''),
+        diet: String(payload.diet || ''),
+        complexion: String(payload.complexion || ''),
+        city: String(payload.city || ''),
+        state: String(payload.state || ''),
+        country: String(payload.country || 'India'),
+        about: String(payload.about || ''),
+        religion: String(payload.religion || ''),
+        caste: String(payload.caste || ''),
+        sub_caste: String(payload.sub_caste || ''),
+        community: String(payload.community || ''),
+        gotra: String(payload.gotra || ''),
+        rashi: String(payload.rashi || ''),
+        manglik: String(payload.manglik || ''),
+        education: String(payload.education || ''),
+        degree: String(payload.degree || ''),
+        occupation: String(payload.occupation || ''),
+        company: String(payload.company || ''),
+        income: String(payload.income || ''),
+        work_location: String(payload.work_location || ''),
+        father_name: String(payload.father_name || ''),
+        father_occupation: String(payload.father_occupation || ''),
+        mother_name: String(payload.mother_name || ''),
+        mother_occupation: String(payload.mother_occupation || ''),
+        brothers: String(payload.brothers || '0'),
+        sisters: String(payload.sisters || '0'),
+        family_type: String(payload.family_type || ''),
+        native_place: String(payload.native_place || ''),
+        profile_photo: payload.profile_photo_data || defaultPhoto,
+        photos: Array.isArray(payload.photos_data) ? payload.photos_data.slice(0, 5) : [],
+        id_type: String(payload.id_type || ''),
+        id_document_name: String(payload.id_document_name || ''),
+        id_document_url: idDocUrl
       };
-      delete profile.password; delete profile.website; delete profile.profile_photo_data; delete profile.photos_data; delete profile.id_document_data;
       profile.completionPct = calcCompletion(profile);
       const newUser = {
-        id: 'usr_' + Date.now(), username, email, mobile: payload.mobile || '', role: 'user',
-        status: reqAppr ? 'pending' : 'active', verificationStatus: reqAppr ? 'pending' : 'verified',
-        membershipPlan: 'Basic', passwordHash: await simpleHash(payload.password), createdAt: now, updatedAt: now, profile
+        id: 'usr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        username,
+        email,
+        mobile: String(payload.mobile || ''),
+        role: 'user',
+        status: reqAppr ? 'pending' : 'active',
+        verificationStatus: reqAppr ? 'pending' : 'verified',
+        membershipPlan: 'Basic',
+        passwordHash: await simpleHash(password),
+        createdAt: now,
+        updatedAt: now,
+        profile
       };
       db.users.unshift(newUser);
-      db.activityLog.unshift({ id: 'act_' + Date.now(), text: `${profile.full_name} registered — status: ${newUser.status}.`, time: now });
+      db.activityLog.unshift({ id: 'act_' + Date.now(), text: `${full_name} (${profile.profile_for}) registered — status: ${newUser.status}.`, time: now });
       saveLocalDb(db);
       return { ok: true, user: newUser };
     },
@@ -443,8 +423,14 @@
       const uid = getLocalSessionUid();
       const u = db.users.find(x => x.id === uid);
       if (!u) throw new Error('Not authenticated.');
-      const sent = db.interests.filter(i => i.fromUserId === u.id).map(i => ({ ...i, target: sanitizePublicProfile(db.users.find(x => x.id === i.toUserId) || {}) }));
-      const received = db.interests.filter(i => i.toUserId === u.id).map(i => ({ ...i, sender: sanitizePublicProfile(db.users.find(x => x.id === i.fromUserId) || {}) }));
+      const sent = db.interests.filter(i => i.fromUserId === u.id).map(i => {
+        const target = db.users.find(x => x.id === i.toUserId);
+        return { ...i, target: target ? sanitizePublicProfile(target) : null };
+      });
+      const received = db.interests.filter(i => i.toUserId === u.id).map(i => {
+        const sender = db.users.find(x => x.id === i.fromUserId);
+        return { ...i, sender: sender ? sanitizePublicProfile(sender) : null };
+      });
       return { ok: true, user: u, interests: { sent, received } };
     },
 
@@ -453,10 +439,18 @@
       const db = await ensureLocalDb();
       const u = db.users.find(x => x.id === getLocalSessionUid());
       if (!u) throw new Error('Not authenticated.');
-      if (payload.mobile !== undefined) u.mobile = payload.mobile;
+      const allowed = [
+        'created_by', 'full_name', 'dob', 'height', 'marital_status', 'mother_tongue',
+        'diet', 'complexion', 'city', 'state', 'country', 'about', 'religion', 'caste',
+        'sub_caste', 'community', 'gotra', 'rashi', 'manglik', 'education', 'degree',
+        'occupation', 'company', 'income', 'work_location', 'father_name', 'father_occupation',
+        'mother_name', 'mother_occupation', 'brothers', 'sisters', 'family_type', 'native_place'
+      ];
+      for (const k of allowed) {
+        if (payload[k] !== undefined) u.profile[k] = String(payload[k]);
+      }
+      if (payload.mobile !== undefined) u.mobile = String(payload.mobile);
       if (payload.profile_photo_data) u.profile.profile_photo = payload.profile_photo_data;
-      Object.assign(u.profile, payload);
-      delete u.profile.profile_photo_data;
       u.profile.completionPct = calcCompletion(u.profile);
       u.updatedAt = new Date().toISOString();
       saveLocalDb(db);
@@ -482,12 +476,23 @@
       const db = await ensureLocalDb();
       const me = db.users.find(x => x.id === getLocalSessionUid());
       if (!me) throw new Error('Please log in.');
-      const matches = db.users.filter(u => u.role === 'user' && u.status === 'active' && u.id !== me.id).map(u => {
-        const pub = sanitizePublicProfile(u);
-        pub.company = u.profile.company; pub.family_type = u.profile.family_type; pub.mother_tongue = u.profile.mother_tongue;
-        if (me.membershipPlan === 'Premium' || me.membershipPlan === 'Assisted') { pub.contactUnlocked = true; pub.mobile = u.mobile; pub.email = u.email; }
-        return pub;
-      });
+      const gender = filters.gender || 'all';
+      const religion = filters.religion || '';
+      const city = String(filters.city || '').trim().toLowerCase();
+      const matches = db.users
+        .filter(u => u.role === 'user' && u.status === 'active' && u.id !== me.id)
+        .map(u => {
+          const pub = sanitizePublicProfile(u);
+          pub.education_full = u.profile.education;
+          pub.company = u.profile.company;
+          pub.family_type = u.profile.family_type;
+          pub.mother_tongue = u.profile.mother_tongue;
+          if (me.membershipPlan === 'Premium' || me.membershipPlan === 'Assisted') { pub.contactUnlocked = true; pub.mobile = u.mobile; pub.email = u.email; }
+          return pub;
+        })
+        .filter(p => (gender === 'all' || p.profile_for === gender))
+        .filter(p => (!religion || religion === 'Any' || p.religion === religion))
+        .filter(p => (!city || p.city.toLowerCase().includes(city) || p.state.toLowerCase().includes(city)));
       return { ok: true, matches };
     },
 
@@ -505,22 +510,54 @@
 
     async submitInquiry(payload) {
       if (await detectMode() === 'server') return apiReq('POST', '/api/inquiries', payload);
+      if (payload.website) throw new Error('Spam check triggered.');
+      if (!payload.name || !payload.phone || !payload.email || !payload.message) {
+        throw new Error('Please complete all required inquiry fields.');
+      }
       const db = await ensureLocalDb();
       const now = new Date().toISOString();
-      const inq = { id: 'inq_' + Date.now(), ...payload, status: 'new', adminNotes: '', emailNotificationQueued: true, createdAt: now };
+      const inq = {
+        id: 'inq_' + Date.now(),
+        name: String(payload.name).trim(),
+        phone: String(payload.phone).trim(),
+        email: String(payload.email).trim(),
+        subject: String(payload.subject || 'General Matrimony Inquiry').trim(),
+        message: String(payload.message).trim(),
+        status: 'new',
+        adminNotes: '',
+        emailNotificationQueued: true,
+        createdAt: now
+      };
       db.inquiries.unshift(inq);
-      db.activityLog.unshift({ id: 'act_' + Date.now(), text: `New inquiry from ${payload.name}.`, time: now });
+      db.activityLog.unshift({ id: 'act_' + Date.now(), text: `New inquiry received from ${inq.name}.`, time: now });
       saveLocalDb(db);
       return { ok: true, inquiry: inq };
     },
 
     async submitPartnership(payload) {
       if (await detectMode() === 'server') return apiReq('POST', '/api/partnerships', payload);
+      if (payload.website) throw new Error('Spam check triggered.');
+      if (!payload.org_name || !payload.contact_person || !payload.email || !payload.phone || !payload.details) {
+        throw new Error('Please complete all required partnership fields.');
+      }
       const db = await ensureLocalDb();
       const now = new Date().toISOString();
-      const prt = { id: 'prt_' + Date.now(), ...payload, status: 'pending', adminNotes: '', createdAt: now };
+      const prt = {
+        id: 'prt_' + Date.now(),
+        org_name: String(payload.org_name).trim(),
+        contact_person: String(payload.contact_person).trim(),
+        email: String(payload.email).trim(),
+        phone: String(payload.phone).trim(),
+        type: String(payload.type || 'Other').trim(),
+        city: String(payload.city || '').trim(),
+        url: String(payload.url || '').trim(),
+        details: String(payload.details).trim(),
+        status: 'pending',
+        adminNotes: '',
+        createdAt: now
+      };
       db.partnerships.unshift(prt);
-      db.activityLog.unshift({ id: 'act_' + Date.now(), text: `Partnership application from ${payload.org_name}.`, time: now });
+      db.activityLog.unshift({ id: 'act_' + Date.now(), text: `Partnership application submitted by ${prt.org_name}.`, time: now });
       saveLocalDb(db);
       return { ok: true, partnership: prt };
     },
@@ -547,21 +584,27 @@
           approvedPartners: db.partnerships.filter(p => p.status === 'approved').length,
           totalInterests: db.interests.length
         },
-        users: members, inquiries: db.inquiries, partnerships: db.partnerships, settings: db.settings, activityLog: db.activityLog
+        users: members, inquiries: db.inquiries, partnerships: db.partnerships, settings: db.settings, activityLog: db.activityLog.slice(0, 20)
       };
     },
 
     async adminUpdateUser(id, patch) {
       if (await detectMode() === 'server') return apiReq('PATCH', `/api/admin/users/${id}`, patch);
       const db = await ensureLocalDb();
-      const u = db.users.find(x => x.id === id);
+      const u = db.users.find(x => x.id === id && x.role !== 'super_admin');
       if (!u) throw new Error('User not found.');
-      if (patch.status) u.status = patch.status;
-      if (patch.verificationStatus) u.verificationStatus = patch.verificationStatus;
-      if (patch.membershipPlan) u.membershipPlan = patch.membershipPlan;
-      if (patch.mobile !== undefined) u.mobile = patch.mobile;
-      if (patch.email !== undefined) u.email = patch.email;
-      if (patch.profile) { u.profile = { ...u.profile, ...patch.profile }; u.profile.completionPct = calcCompletion(u.profile); }
+      if (patch.status && ['pending', 'active', 'deactivated'].includes(patch.status)) u.status = patch.status;
+      if (patch.verificationStatus && ['pending', 'verified', 'rejected'].includes(patch.verificationStatus)) u.verificationStatus = patch.verificationStatus;
+      if (patch.membershipPlan) u.membershipPlan = String(patch.membershipPlan);
+      if (patch.mobile !== undefined) u.mobile = String(patch.mobile);
+      if (patch.email !== undefined) u.email = String(patch.email);
+      if (patch.profile && typeof patch.profile === 'object') { u.profile = { ...u.profile, ...patch.profile }; u.profile.completionPct = calcCompletion(u.profile); }
+      u.updatedAt = new Date().toISOString();
+      db.activityLog.unshift({
+        id: 'act_' + Date.now(),
+        text: `Admin updated ${(u.profile && u.profile.full_name) || u.username} (status: ${u.status}, verification: ${u.verificationStatus}).`,
+        time: u.updatedAt
+      });
       saveLocalDb(db);
       return { ok: true, user: u };
     },
@@ -569,7 +612,15 @@
     async adminDeleteUser(id) {
       if (await detectMode() === 'server') return apiReq('DELETE', `/api/admin/users/${id}`);
       const db = await ensureLocalDb();
+      const removed = db.users.find(x => x.id === id && x.role !== 'super_admin');
+      if (!removed) throw new Error('User not found.');
       db.users = db.users.filter(x => x.id !== id);
+      db.interests = (db.interests || []).filter(i => i.fromUserId !== id && i.toUserId !== id);
+      db.activityLog.unshift({
+        id: 'act_' + Date.now(),
+        text: `Admin deleted user ${(removed.profile && removed.profile.full_name) || removed.username}.`,
+        time: new Date().toISOString()
+      });
       saveLocalDb(db);
       return { ok: true };
     },

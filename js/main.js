@@ -108,6 +108,11 @@
     initRegister();
     initLogin();
     initPasswordToggles();
+    if (window.TS_API && window.TS_API.STORAGE_KEY) {
+      window.addEventListener('storage', e => {
+        if (e.key === window.TS_API.STORAGE_KEY) hydratePublicSettings();
+      });
+    }
   });
 
   function applyWhatsApp(waNum) {
@@ -532,8 +537,20 @@
 
     const validPane = p => {
       const els = [...p.querySelectorAll('input,select,textarea')];
+      let firstInvalidFile = false;
+      els.forEach(el => {
+        if (el.type === 'file') {
+          const box = el.previousElementSibling;
+          const okFile = el.checkValidity();
+          if (box && box.classList.contains('upload-box')) box.classList.toggle('is-invalid', !okFile);
+          if (!okFile) firstInvalidFile = true;
+        }
+      });
       const ok = els.every(el => el.checkValidity());
       p.classList.add('was-validated');
+      if (!ok && firstInvalidFile) {
+        showToast('Please upload the required profile photo and ID document before submitting.', true);
+      }
       return ok;
     };
 
@@ -564,6 +581,10 @@
     form.querySelectorAll('input[type=file][data-preview]').forEach(inp => {
       const box = document.querySelector(inp.dataset.preview);
       inp.addEventListener('change', () => {
+        const upBox = inp.previousElementSibling;
+        if (upBox && upBox.classList.contains('upload-box') && inp.checkValidity()) {
+          upBox.classList.remove('is-invalid');
+        }
         if (!box) return;
         box.innerHTML = '';
         [...inp.files].slice(0, 5).forEach(f => {
@@ -654,11 +675,11 @@
 
       document.querySelectorAll('[data-demo-login]').forEach(btn => {
         btn.addEventListener('click', () => {
-          const isAdmin = btn.dataset.demoLogin === 'admin';
-          document.getElementById(isAdmin ? 'rA' : 'rU').checked = true;
-          document.getElementById(isAdmin ? 'rA' : 'rU').dispatchEvent(new Event('change'));
-          loginForm.querySelector('input[name="login"]').value = isAdmin ? 'admin@tujhisaath.com' : 'ananya@tujhisaath.com';
-          loginForm.querySelector('input[name="password"]').value = isAdmin ? 'Admin@Tuzhi2026' : 'Member@2026';
+          if (btn.dataset.demoLogin !== 'admin') return;
+          document.getElementById('rA').checked = true;
+          document.getElementById('rA').dispatchEvent(new Event('change'));
+          loginForm.querySelector('input[name="login"]').value = 'admin@tujhisaath.com';
+          loginForm.querySelector('input[name="password"]').value = 'Admin@Tuzhi2026';
         });
       });
     }

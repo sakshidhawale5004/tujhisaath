@@ -6,6 +6,7 @@
 
   const esc = s => window.TS_API.escapeHtml(s);
   let overview = null;
+  let activeIdBlobUrl = '';
 
   document.addEventListener('DOMContentLoaded', async () => {
     await refreshOverview();
@@ -14,6 +15,17 @@
     initEditUserForm();
     initSettingsForm();
     initLogout();
+    if (window.TS_API && window.TS_API.STORAGE_KEY) {
+      window.addEventListener('storage', e => {
+        if (e.key === window.TS_API.STORAGE_KEY) refreshOverview();
+      });
+    }
+    document.getElementById('editUserModal')?.addEventListener('hidden.bs.modal', () => {
+      if (activeIdBlobUrl && activeIdBlobUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(activeIdBlobUrl);
+        activeIdBlobUrl = '';
+      }
+    });
   });
 
   async function refreshOverview() {
@@ -141,26 +153,30 @@
       const act = btn.dataset.act;
       const user = overview.users.find(x => x.id === id);
       if (!user) return;
-      if (act === 'approve') {
-        await window.TS_API.adminUpdateUser(id, { status: 'active', verificationStatus: 'verified' });
-        window.tsShowToast('User approved, ID verified & profile activated.');
-        await refreshOverview();
-      } else if (act === 'deactivate') {
-        await window.TS_API.adminUpdateUser(id, { status: 'deactivated' });
-        window.tsShowToast('User account deactivated.');
-        await refreshOverview();
-      } else if (act === 'delete') {
-        if (!confirm(`Delete ${user.profile?.full_name || user.username}?`)) return;
-        await window.TS_API.adminDeleteUser(id);
-        window.tsShowToast('User removed.');
-        await refreshOverview();
-      } else if (act === 'edit') {
-        openEditUserModal(user);
+      try {
+        if (act === 'approve') {
+          await window.TS_API.adminUpdateUser(id, { status: 'active', verificationStatus: 'verified' });
+          window.tsShowToast('User approved, ID verified & profile activated.');
+          await refreshOverview();
+        } else if (act === 'deactivate') {
+          await window.TS_API.adminUpdateUser(id, { status: 'deactivated' });
+          window.tsShowToast('User account deactivated.');
+          await refreshOverview();
+        } else if (act === 'delete') {
+          if (!confirm(`Delete ${user.profile?.full_name || user.username}?`)) return;
+          await window.TS_API.adminDeleteUser(id);
+          window.tsShowToast('User removed.');
+          await refreshOverview();
+        } else if (act === 'edit') {
+          await openEditUserModal(user);
+        }
+      } catch (err) {
+        window.tsShowToast(err.message || 'Action failed.', true);
       }
     }));
   }
 
-  function openEditUserModal(u) {
+  async function openEditUserModal(u) {
     const f = document.getElementById('editUserModal').querySelector('form');
     const p = u.profile || {};
     f.querySelector('[name="userId"]').value = u.id;
@@ -172,8 +188,17 @@
     f.querySelector('[name="status"]').value = u.status || 'pending';
     f.querySelector('[name="verificationStatus"]').value = u.verificationStatus || 'pending';
     f.querySelector('[name="membershipPlan"]').value = u.membershipPlan || 'Basic';
-    const docLink = p.id_document_url
-      ? `<a href="${esc(p.id_document_url)}" target="_blank" class="ms-2 fw-semibold">Inspect Uploaded ID</a>`
+    if (activeIdBlobUrl && activeIdBlobUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(activeIdBlobUrl);
+      activeIdBlobUrl = '';
+    }
+    let resolvedDocUrl = p.id_document_url || '';
+    if (resolvedDocUrl && window.TS_API.resolveUploadUrl) {
+      resolvedDocUrl = await window.TS_API.resolveUploadUrl(resolvedDocUrl);
+      if (resolvedDocUrl.startsWith('blob:')) activeIdBlobUrl = resolvedDocUrl;
+    }
+    const docLink = resolvedDocUrl
+      ? `<a href="${esc(resolvedDocUrl)}" target="_blank" rel="noopener" class="ms-2 fw-semibold">Inspect Uploaded ID</a>`
       : '';
     document.getElementById('adminIdVaultInfo').innerHTML =
       `<strong>ID Verification Document:</strong> ${esc(p.id_type || 'Not provided')} — ${esc(p.id_document_name || 'N/A')}${docLink}`;
@@ -187,21 +212,25 @@
       e.preventDefault();
       const fd = new FormData(f);
       const id = fd.get('userId');
-      await window.TS_API.adminUpdateUser(id, {
-        email: fd.get('email'),
-        mobile: fd.get('mobile'),
-        status: fd.get('status'),
-        verificationStatus: fd.get('verificationStatus'),
-        membershipPlan: fd.get('membershipPlan'),
-        profile: {
-          full_name: fd.get('full_name'),
-          city: fd.get('city'),
-          occupation: fd.get('occupation')
-        }
-      });
-      bootstrap.Modal.getOrCreateInstance('#editUserModal').hide();
-      window.tsShowToast('User record updated.');
-      await refreshOverview();
+      try {
+        await window.TS_API.adminUpdateUser(id, {
+          email: fd.get('email'),
+          mobile: fd.get('mobile'),
+          status: fd.get('status'),
+          verificationStatus: fd.get('verificationStatus'),
+          membershipPlan: fd.get('membershipPlan'),
+          profile: {
+            full_name: fd.get('full_name'),
+            city: fd.get('city'),
+            occupation: fd.get('occupation')
+          }
+        });
+        bootstrap.Modal.getOrCreateInstance('#editUserModal').hide();
+        window.tsShowToast('User record updated.');
+        await refreshOverview();
+      } catch (err) {
+        window.tsShowToast(err.message || 'Update failed.', true);
+      }
     });
   }
 
@@ -227,14 +256,18 @@
       </tr>`).join('');
 
     tbody.querySelectorAll('[data-inq-res]').forEach(b => b.addEventListener('click', async () => {
-      await window.TS_API.adminUpdateInquiry(b.dataset.inqRes, { status: 'resolved' });
-      window.tsShowToast('Inquiry marked resolved.');
-      await refreshOverview();
+      try {
+        await window.TS_API.adminUpdateInquiry(b.dataset.inqRes, { status: 'resolved' });
+        window.tsShowToast('Inquiry marked resolved.');
+        await refreshOverview();
+      } catch (err) { window.tsShowToast(err.message || 'Update failed.', true); }
     }));
     tbody.querySelectorAll('[data-inq-del]').forEach(b => b.addEventListener('click', async () => {
-      await window.TS_API.adminDeleteInquiry(b.dataset.inqDel);
-      window.tsShowToast('Inquiry deleted.');
-      await refreshOverview();
+      try {
+        await window.TS_API.adminDeleteInquiry(b.dataset.inqDel);
+        window.tsShowToast('Inquiry deleted.');
+        await refreshOverview();
+      } catch (err) { window.tsShowToast(err.message || 'Delete failed.', true); }
     }));
   }
 
@@ -262,14 +295,18 @@
       </tr>`).join('');
 
     tbody.querySelectorAll('[data-prt-st]').forEach(b => b.addEventListener('click', async () => {
-      await window.TS_API.adminUpdatePartnership(b.dataset.id, { status: b.dataset.prtSt });
-      window.tsShowToast(`Partnership marked as ${b.dataset.prtSt}.`);
-      await refreshOverview();
+      try {
+        await window.TS_API.adminUpdatePartnership(b.dataset.id, { status: b.dataset.prtSt });
+        window.tsShowToast(`Partnership marked as ${b.dataset.prtSt}.`);
+        await refreshOverview();
+      } catch (err) { window.tsShowToast(err.message || 'Update failed.', true); }
     }));
     tbody.querySelectorAll('[data-prt-del]').forEach(b => b.addEventListener('click', async () => {
-      await window.TS_API.adminDeletePartnership(b.dataset.prtDel);
-      window.tsShowToast('Partnership entry deleted.');
-      await refreshOverview();
+      try {
+        await window.TS_API.adminDeletePartnership(b.dataset.prtDel);
+        window.tsShowToast('Partnership entry deleted.');
+        await refreshOverview();
+      } catch (err) { window.tsShowToast(err.message || 'Delete failed.', true); }
     }));
   }
 
@@ -315,9 +352,13 @@
         if (vl) p.validity = vl.value;
       });
       patch.plans = plans;
-      await window.TS_API.adminSaveSettings(patch);
-      window.tsShowToast('Website content & settings saved!');
-      await refreshOverview();
+      try {
+        await window.TS_API.adminSaveSettings(patch);
+        window.tsShowToast('Website content & settings saved!');
+        await refreshOverview();
+      } catch (err) {
+        window.tsShowToast(err.message || 'Failed to save settings.', true);
+      }
     });
   }
 

@@ -9,6 +9,19 @@
   let pendingPhotoData = '';
 
   document.addEventListener('DOMContentLoaded', async () => {
+    await refreshDashboard();
+    initTabs();
+    initEditForm();
+    initPasswordForm();
+    initLogout();
+    if (window.TS_API && window.TS_API.STORAGE_KEY) {
+      window.addEventListener('storage', e => {
+        if (e.key === window.TS_API.STORAGE_KEY) refreshDashboard();
+      });
+    }
+  });
+
+  async function refreshDashboard() {
     try {
       const meRes = await window.TS_API.getMe();
       currentUser = meRes.user;
@@ -17,19 +30,16 @@
         return;
       }
       document.getElementById('dashApp').style.display = 'block';
+      document.getElementById('dashGate').style.display = 'none';
       renderHeader(meRes);
       renderInterests(meRes.interests || { sent: [], received: [] });
       hydrateProfileForm(currentUser);
       await loadMatches();
     } catch (err) {
       document.getElementById('dashGate').style.display = 'block';
+      document.getElementById('dashApp').style.display = 'none';
     }
-
-    initTabs();
-    initEditForm();
-    initPasswordForm();
-    initLogout();
-  });
+  }
 
   function renderHeader(meRes) {
     const u = meRes.user;
@@ -53,7 +63,11 @@
     document.getElementById('secIdDoc').textContent = (p.id_type ? p.id_type + ' — ' : '') + (p.id_document_name || 'Submitted');
 
     const pend = document.getElementById('pendingBannerWrap');
-    if (u.status === 'pending') {
+    if (u.status === 'deactivated') {
+      pend.innerHTML = '<div class="alert alert-danger small mb-0 py-2 px-3"><i class="bi bi-slash-circle me-1"></i>Account deactivated. Please contact Tuzhi Saath support.</div>';
+    } else if (u.verificationStatus === 'rejected') {
+      pend.innerHTML = '<div class="alert alert-danger small mb-0 py-2 px-3"><i class="bi bi-exclamation-triangle me-1"></i>ID verification requires attention. Please contact support.</div>';
+    } else if (u.status === 'pending') {
       pend.innerHTML = '<div class="alert alert-warning small mb-0 py-2 px-3"><i class="bi bi-hourglass-split me-1"></i>Awaiting Super Admin ID verification before going live.</div>';
     } else {
       pend.innerHTML = '<div class="alert alert-success small mb-0 py-2 px-3"><i class="bi bi-patch-check-fill me-1"></i>Active &amp; Verified Profile</div>';

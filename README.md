@@ -31,6 +31,5 @@ Open `http://localhost:3000`.
 - Passwords use salted `crypto.scryptSync` hashing and HMAC-SHA256 `HttpOnly` session cookies.
 - When previewed statically without `node server.js`, `js/api.js` provides a transparent `localStorage` persistence fallback.
 
-## Demo Preview Accounts
-- **Sample Member**: `ananya@tujhisaath.com` / `Member@2026`
+## Demo Preview Account
 - **Super Admin**: `admin@tujhisaath.com` / `Admin@Tuzhi2026`
