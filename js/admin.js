@@ -1,5 +1,5 @@
 /* =========================================================
-   Tuzhi Saath — Super Admin Dashboard Logic
+   Tujhi Saath — Super Admin Dashboard Logic
    ========================================================= */
 (function () {
   'use strict';

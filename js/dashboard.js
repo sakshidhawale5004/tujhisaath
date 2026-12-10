@@ -1,5 +1,5 @@
 /* =========================================================
-   Tuzhi Saath — Private Member Dashboard Logic
+   Tujhi Saath — Private Member Dashboard Logic
    ========================================================= */
 (function () {
   'use strict';
@@ -64,7 +64,7 @@
 
     const pend = document.getElementById('pendingBannerWrap');
     if (u.status === 'deactivated') {
-      pend.innerHTML = '<div class="alert alert-danger small mb-0 py-2 px-3"><i class="bi bi-slash-circle me-1"></i>Account deactivated. Please contact Tuzhi Saath support.</div>';
+      pend.innerHTML = '<div class="alert alert-danger small mb-0 py-2 px-3"><i class="bi bi-slash-circle me-1"></i>Account deactivated. Please contact Tujhi Saath support.</div>';
     } else if (u.verificationStatus === 'rejected') {
       pend.innerHTML = '<div class="alert alert-danger small mb-0 py-2 px-3"><i class="bi bi-exclamation-triangle me-1"></i>ID verification requires attention. Please contact support.</div>';
     } else if (u.status === 'pending') {

@@ -1,5 +1,5 @@
 /* =========================================================
-   Tuzhi Saath — Unified API & Local Persistence Layer
+   Tujhi Saath — Unified API & Local Persistence Layer
    Uses Node.js REST API (/api/*) when server.js is running,
    with seamless localStorage fallback for static preview.
    ========================================================= */
@@ -153,14 +153,36 @@
     if (raw) {
       try {
         const parsed = JSON.parse(raw);
-        if (parsed && parsed.settings && parsed.settings.whatsapp === '919823045120') {
-          parsed.settings.whatsapp = '919833194169';
-          saveLocalDb(parsed);
+        let changed = false;
+        if (parsed && parsed.settings) {
+          if (parsed.settings.whatsapp === '919823045120') {
+            parsed.settings.whatsapp = '919833194169';
+            changed = true;
+          }
+          if (parsed.settings.siteTitle === 'Tuzhi Saath') {
+            parsed.settings.siteTitle = 'Tujhi Saath';
+            changed = true;
+          }
         }
+        if (parsed && Array.isArray(parsed.users)) {
+          const adminUser = parsed.users.find(u => u.id === 'usr_admin_1' || u.role === 'super_admin');
+          if (adminUser) {
+            if (adminUser.profile && adminUser.profile.full_name === 'Tuzhi Saath Administrator') {
+              adminUser.profile.full_name = 'Tujhi Saath Administrator';
+              changed = true;
+            }
+            const legacyAdminHash = await simpleHash('Admin@Tuzhi2026');
+            if (adminUser.passwordHash === legacyAdminHash) {
+              adminUser.passwordHash = await simpleHash('Admin@Tujhi2026');
+              changed = true;
+            }
+          }
+        }
+        if (changed) saveLocalDb(parsed);
         return parsed;
       } catch (e) {}
     }
-    const adminHash = await simpleHash('Admin@Tuzhi2026');
+    const adminHash = await simpleHash('Admin@Tujhi2026');
     const now = new Date().toISOString();
     const db = {
       users: [
@@ -168,7 +190,7 @@
           id: 'usr_admin_1', username: 'superadmin', email: 'admin@tujhisaath.com', mobile: '9823045120',
           role: 'super_admin', status: 'active', verificationStatus: 'verified', membershipPlan: 'Concierge',
           passwordHash: adminHash, createdAt: now, updatedAt: now,
-          profile: { profile_for: 'admin', created_by: 'System', full_name: 'Tuzhi Saath Administrator', city: 'Mumbai', state: 'Maharashtra', country: 'India', profile_photo: 'assets/logo.png', completionPct: 100 }
+          profile: { profile_for: 'admin', created_by: 'System', full_name: 'Tujhi Saath Administrator', city: 'Mumbai', state: 'Maharashtra', country: 'India', profile_photo: 'assets/logo.png', completionPct: 100 }
         }
       ],
       interests: [],
@@ -181,7 +203,7 @@
         { id: 'prt_2', org_name: 'Mangalam Vivaah Kendra', contact_person: 'Neha Patwardhan', email: 'neha@mangalamkendra.in', phone: '+91 98901 66234', type: 'Marriage Bureau', city: 'Nashik', url: 'https://mangalamkendra.example.in', details: 'Regional marriage bureau seeking referral integration for 300+ verified North Maharashtra families.', status: 'pending', adminNotes: '', createdAt: '2026-12-06T11:25:00.000Z' }
       ],
       settings: {
-        siteTitle: 'Tuzhi Saath',
+        siteTitle: 'Tujhi Saath',
         tagline: 'Where Two Souls Find Their Saath',
         officeAddress: 'Suite 304, Heritage Chambers, New Link Road, Andheri West, Mumbai, Maharashtra 400053',
         phone: '+91 98230 45120',

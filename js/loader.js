@@ -1,5 +1,5 @@
 /* =========================================================
-   Tuzhi Saath — "A Divine Union" Preloader
+   Tujhi Saath — "A Divine Union" Preloader
    Straight full-bleed Parvati & Shiv hands reaching across
    from left & right edges, with marigold garlands, temple bell & petals.
    ========================================================= */
@@ -21,7 +21,7 @@
   el.id = 'ts-loader';
   if (seen) el.className = 'quick';
   el.setAttribute('role', 'status');
-  el.setAttribute('aria-label', 'Loading Tuzhi Saath — A Divine Union');
+  el.setAttribute('aria-label', 'Loading Tujhi Saath — A Divine Union');
 
   el.innerHTML =
     '<div class="ts-loader-bg"></div>' +
@@ -40,7 +40,7 @@
       '</div>' +
     '</div>' +
     '<div class="ts-loader-brand">' +
-      '<img src="assets/logo.png" alt="Tuzhi Saath">' +
+      '<img src="assets/logo.png" alt="Tujhi Saath">' +
       '<small>Where Two Souls Find Their Saath</small>' +
     '</div>' +
     '<button type="button" class="ts-skip" aria-label="Skip intro">Skip Intro <i class="bi bi-arrow-right-short"></i></button>';

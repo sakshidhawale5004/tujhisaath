@@ -1,5 +1,5 @@
 /* =========================================================
-   Tuzhi Saath — Full-Stack Node.js Server
+   Tujhi Saath — Full-Stack Node.js Server
    Zero external dependencies (Node.js built-ins only).
    Features:
    - Scrypt password hashing with per-user random salt
@@ -85,13 +85,13 @@ function createInitialDb() {
       status: 'active',
       verificationStatus: 'verified',
       membershipPlan: 'Concierge',
-      passwordHash: hashPassword('Admin@Tuzhi2026'),
+      passwordHash: hashPassword('Admin@Tujhi2026'),
       createdAt: now,
       updatedAt: now,
       profile: {
         profile_for: 'admin',
         created_by: 'System',
-        full_name: 'Tuzhi Saath Administrator',
+        full_name: 'Tujhi Saath Administrator',
         city: 'Mumbai',
         state: 'Maharashtra',
         country: 'India',
@@ -165,7 +165,7 @@ function createInitialDb() {
       }
     ],
     settings: {
-      siteTitle: 'Tuzhi Saath',
+      siteTitle: 'Tujhi Saath',
       tagline: 'Where Two Souls Find Their Saath',
       officeAddress: 'Suite 304, Heritage Chambers, New Link Road, Andheri West, Mumbai, Maharashtra 400053',
       phone: '+91 98230 45120',
@@ -291,6 +291,27 @@ function loadDb() {
   if (db.settings && db.settings.whatsapp === '919823045120') {
     db.settings.whatsapp = '919833194169';
     migrated = true;
+  }
+
+  // Migrate legacy Tuzhi Saath branding & default admin credential
+  if (db.settings && db.settings.siteTitle === 'Tuzhi Saath') {
+    db.settings.siteTitle = 'Tujhi Saath';
+    migrated = true;
+  }
+  if (Array.isArray(db.users)) {
+    const adminUser = db.users.find(u => u.id === 'usr_admin_1' || u.role === 'super_admin');
+    if (adminUser) {
+      const hadLegacyName = adminUser.profile && adminUser.profile.full_name === 'Tuzhi Saath Administrator';
+      if (hadLegacyName) {
+        adminUser.profile.full_name = 'Tujhi Saath Administrator';
+        migrated = true;
+      }
+      if ((hadLegacyName || adminUser.updatedAt === adminUser.createdAt) && verifyPassword('Admin@Tuzhi2026', adminUser.passwordHash)) {
+        adminUser.passwordHash = hashPassword('Admin@Tujhi2026');
+        adminUser.updatedAt = new Date().toISOString();
+        migrated = true;
+      }
+    }
   }
 
   if (migrated) saveDb(db);
@@ -612,7 +633,7 @@ const server = http.createServer(async (req, res) => {
           return sendJson(res, 403, { ok: false, error: 'Super Admin access is restricted to authorised administrators.' });
         }
         if (user.status === 'deactivated') {
-          return sendJson(res, 403, { ok: false, error: 'Your account has been deactivated. Contact Tuzhi Saath support.' });
+          return sendJson(res, 403, { ok: false, error: 'Your account has been deactivated. Contact Tujhi Saath support.' });
         }
 
         const exp = Date.now() + (body.remember ? 14 : 1) * 24 * 60 * 60 * 1000;
@@ -985,7 +1006,7 @@ const server = http.createServer(async (req, res) => {
 if (require.main === module) {
   server.listen(PORT, () => {
     loadDb();
-    console.log(`Tuzhi Saath server running at http://localhost:${PORT}`);
+    console.log(`Tujhi Saath server running at http://localhost:${PORT}`);
   });
 }
 

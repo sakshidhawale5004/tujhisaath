@@ -1,31 +1,31 @@
 /* =========================================================
-   Tuzhi Saath — Core Site Interactions & Form Wiring
+   Tujhi Saath — Core Site Interactions & Form Wiring
    ========================================================= */
 (function () {
   'use strict';
 
   const DEFAULT_WA = '919833194169';
-  const WA_MSG = 'Namaste Tuzhi Saath, I would like to know more about your matrimonial services.';
+  const WA_MSG = 'Namaste Tujhi Saath, I would like to know more about your matrimonial services.';
 
   const STORIES = [
     {
       couple: 'Aarti & Rohan',
       route: 'Pune to Mumbai',
-      quote: 'Tuzhi Saath made our families feel safe from day one. Every detail was verified, our parents spoke comfortably, and we found our lifelong Saath within three months.',
+      quote: 'Tujhi Saath made our families feel safe from day one. Every detail was verified, our parents spoke comfortably, and we found our lifelong Saath within three months.',
       date: 'Married Nov 2025',
       image: 'assets/images/real/hero-fireworks-couple.jpg'
     },
     {
       couple: 'Snehal & Omkar',
       route: 'Kolhapur to Pune',
-      quote: 'The assisted relationship manager understood our cultural preferences and family expectations effortlessly. Forever grateful to the entire Tuzhi Saath team.',
+      quote: 'The assisted relationship manager understood our cultural preferences and family expectations effortlessly. Forever grateful to the entire Tujhi Saath team.',
       date: 'Married Feb 2026',
       image: 'assets/images/real/couple-rose-petals.jpg'
     },
     {
       couple: 'Neha & Pranav',
       route: 'Nashik to Bengaluru',
-      quote: 'Privacy and genuine ID verification were our biggest priorities. Meeting through Tuzhi Saath felt as warm and trustworthy as a family introduction.',
+      quote: 'Privacy and genuine ID verification were our biggest priorities. Meeting through Tujhi Saath felt as warm and trustworthy as a family introduction.',
       date: 'Married May 2026',
       image: 'assets/images/real/couple-outdoors.jpg'
     }
@@ -691,7 +691,7 @@
           document.getElementById('rA').checked = true;
           document.getElementById('rA').dispatchEvent(new Event('change'));
           loginForm.querySelector('input[name="login"]').value = 'admin@tujhisaath.com';
-          loginForm.querySelector('input[name="password"]').value = 'Admin@Tuzhi2026';
+          loginForm.querySelector('input[name="password"]').value = 'Admin@Tujhi2026';
         });
       });
     }
