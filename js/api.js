@@ -12,6 +12,7 @@
   const IDB_STORE = 'files';
   let detectedMode = null; // 'server' | 'local'
   let modePromise = null;
+  let healthInfo = { mode: 'local', storage: 'browser', cloudConfigured: false, isVercel: false };
 
   function openUploadsIdb() {
     return new Promise((resolve, reject) => {
@@ -124,22 +125,31 @@
     modePromise = (async () => {
       if (global.location.protocol === 'file:') {
         detectedMode = 'local';
+        healthInfo = { mode: 'local', storage: 'browser', cloudConfigured: false, isVercel: false };
         return 'local';
       }
       try {
         const ctrl = new AbortController();
-        const tid = setTimeout(() => ctrl.abort(), 1200);
+        const tid = setTimeout(() => ctrl.abort(), 4500);
         const r = await fetch('/api/health', { signal: ctrl.signal });
         clearTimeout(tid);
         const ct = (r.headers.get('content-type') || '').toLowerCase();
         if (r.ok && ct.includes('application/json')) {
           const data = await r.json().catch(() => null);
           detectedMode = data && data.mode === 'server' ? 'server' : 'local';
+          healthInfo = {
+            mode: detectedMode,
+            storage: (data && data.storage) || (detectedMode === 'server' ? 'server' : 'browser'),
+            cloudConfigured: Boolean(data && data.cloudConfigured),
+            isVercel: Boolean(data && data.isVercel)
+          };
         } else {
           detectedMode = 'local';
+          healthInfo = { mode: 'local', storage: 'browser', cloudConfigured: false, isVercel: false };
         }
       } catch (e) {
         detectedMode = 'local';
+        healthInfo = { mode: 'local', storage: 'browser', cloudConfigured: false, isVercel: false };
       }
       return detectedMode;
     })();
@@ -180,6 +190,8 @@
         }
         if (!Array.isArray(parsed.messages)) { parsed.messages = []; changed = true; }
         if (!Array.isArray(parsed.membershipRequests)) { parsed.membershipRequests = []; changed = true; }
+        if (!Array.isArray(parsed.loginLogs)) { parsed.loginLogs = []; changed = true; }
+        if (!Array.isArray(parsed.authLeads)) { parsed.authLeads = []; changed = true; }
         if (parsed && parsed.settings && Array.isArray(parsed.settings.plans)) {
           for (const pl of parsed.settings.plans) {
             if (pl.id === 'premium' && (!pl.price || /pricing on request/i.test(pl.price))) {
@@ -207,13 +219,15 @@
         {
           id: 'usr_admin_1', username: 'superadmin', email: 'admin@tujhisaath.com', mobile: '9823045120',
           role: 'super_admin', status: 'active', verificationStatus: 'verified', membershipPlan: 'Concierge',
-          passwordHash: adminHash, createdAt: now, updatedAt: now,
+          passwordHash: adminHash, loginCount: 0, lastLoginAt: null, lastLoginMethod: '', createdAt: now, updatedAt: now,
           profile: { profile_for: 'admin', created_by: 'System', full_name: 'Tujhi Saath Administrator', city: 'Mumbai', state: 'Maharashtra', country: 'India', profile_photo: 'assets/logo.png', completionPct: 100 }
         }
       ],
       interests: [],
       messages: [],
       membershipRequests: [],
+      loginLogs: [],
+      authLeads: [],
       inquiries: [
         { id: 'inq_1', name: 'Shubhangi Kulkarni', phone: '+91 98231 55410', email: 'shubhangi.k@example.com', subject: 'Assisted Plan Guidance', message: 'Looking for assisted matchmaking options for my daughter based in Pune.', status: 'new', adminNotes: '', emailNotificationQueued: true, createdAt: '2026-12-06T08:45:00.000Z' },
         { id: 'inq_2', name: 'Prashant Sawant', phone: '+91 97650 11892', email: 'prashant.s@example.com', subject: 'Document Verification Query', message: 'Can I upload a masked Aadhaar copy during profile registration?', status: 'resolved', adminNotes: 'Replied via WhatsApp.', emailNotificationQueued: true, createdAt: '2026-12-04T14:20:00.000Z' }
@@ -380,10 +394,224 @@
     try { if (uid) localStorage.setItem(SESSION_KEY, uid); else localStorage.removeItem(SESSION_KEY); } catch (e) {}
   }
 
+  function summarizeLocalDevice() {
+    const s = String((global.navigator && global.navigator.userAgent) || '');
+    let browser = 'Browser';
+    if (/Edg\//i.test(s)) browser = 'Edge';
+    else if (/Chrome\//i.test(s) && !/Chromium/i.test(s)) browser = 'Chrome';
+    else if (/Safari\//i.test(s) && !/Chrome/i.test(s)) browser = 'Safari';
+    else if (/Firefox\//i.test(s)) browser = 'Firefox';
+    let os = '';
+    if (/Android/i.test(s)) os = 'Android';
+    else if (/iPhone|iPad/i.test(s)) os = 'iOS';
+    else if (/Windows/i.test(s)) os = 'Windows';
+    else if (/Mac OS X/i.test(s)) os = 'macOS';
+    else if (/Linux/i.test(s)) os = 'Linux';
+    return os ? `${browser} · ${os}` : browser;
+  }
+
+  function pushLocalLog(arr, item, maxLen) {
+    arr.unshift(item);
+    if (arr.length > maxLen) arr.length = maxLen;
+  }
+
+  function recordLocalSuccessLogin(db, user, method) {
+    if (!Array.isArray(db.loginLogs)) db.loginLogs = [];
+    const now = new Date().toISOString();
+    user.lastLoginAt = now;
+    user.lastLoginMethod = method;
+    user.loginCount = (user.loginCount || 0) + 1;
+    const fullName = (user.profile && user.profile.full_name) || user.username;
+    pushLocalLog(db.loginLogs, {
+      id: 'lgn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      userId: user.id,
+      name: fullName,
+      username: user.username,
+      email: user.email,
+      mobile: user.mobile,
+      role: user.role,
+      method,
+      outcome: 'success',
+      userStatus: user.status,
+      device: summarizeLocalDevice(),
+      time: now
+    }, 300);
+    pushLocalLog(db.activityLog, {
+      id: 'act_' + Date.now(),
+      text: user.role === 'super_admin'
+        ? `Super Admin signed in via ${method}.`
+        : `${fullName} logged in via ${method}.`,
+      time: now
+    }, 100);
+  }
+
+  function recordLocalBlockedLogin(db, user, method) {
+    if (!Array.isArray(db.loginLogs)) db.loginLogs = [];
+    const now = new Date().toISOString();
+    const fullName = (user.profile && user.profile.full_name) || user.username;
+    pushLocalLog(db.loginLogs, {
+      id: 'lgn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      userId: user.id,
+      name: fullName,
+      username: user.username,
+      email: user.email,
+      mobile: user.mobile,
+      role: user.role,
+      method,
+      outcome: 'blocked',
+      userStatus: user.status,
+      device: summarizeLocalDevice(),
+      time: now
+    }, 300);
+  }
+
+  function upsertLocalAuthLead(db, { name, email, mobile, countryCode, source }) {
+    if (!Array.isArray(db.authLeads)) db.authLeads = [];
+    if (!Array.isArray(db.loginLogs)) db.loginLogs = [];
+    const now = new Date().toISOString();
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanName = String(name || '').trim();
+    const norm = normalizeMobileDigits(mobile, countryCode || '+91');
+    const cleanMobile = norm.local || String(mobile || '').trim();
+    const cc = String(countryCode || '+91').trim();
+    let lead = db.authLeads.find(l => {
+      if (cleanEmail && l.email && l.email.toLowerCase() === cleanEmail) return true;
+      if (cleanMobile && l.mobile) {
+        return normalizeMobileDigits(l.mobile, l.countryCode || '+91').local === cleanMobile;
+      }
+      return false;
+    });
+    if (lead) {
+      lead.attemptsCount = (lead.attemptsCount || 1) + 1;
+      lead.lastSeenAt = now;
+      lead.source = source;
+      if (cleanName && !lead.name) lead.name = cleanName;
+      if (cleanEmail && !lead.email) lead.email = cleanEmail;
+      if (cleanMobile && !lead.mobile) lead.mobile = cleanMobile;
+    } else {
+      lead = {
+        id: 'lead_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name: cleanName,
+        email: cleanEmail,
+        mobile: cleanMobile,
+        countryCode: cc,
+        source,
+        status: 'incomplete',
+        convertedUserId: null,
+        attemptsCount: 1,
+        firstSeenAt: now,
+        lastSeenAt: now
+      };
+      pushLocalLog(db.authLeads, lead, 300);
+    }
+    const displayIdent = cleanName || cleanEmail || (cleanMobile ? `${cc} ${cleanMobile}` : 'Visitor');
+    pushLocalLog(db.loginLogs, {
+      id: 'lgn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      userId: null,
+      leadId: lead.id,
+      name: displayIdent,
+      username: '',
+      email: cleanEmail,
+      mobile: cleanMobile ? `${cc} ${cleanMobile}` : '',
+      role: 'lead',
+      method: source,
+      outcome: 'lead_unregistered',
+      userStatus: 'unregistered',
+      device: summarizeLocalDevice(),
+      time: now
+    }, 300);
+    pushLocalLog(db.activityLog, {
+      id: 'act_' + Date.now(),
+      text: `${displayIdent} tried ${source} login (incomplete registration lead).`,
+      time: now
+    }, 100);
+  }
+
+  function markLocalLeadsConverted(db, { email, mobile, countryCode, userId }) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const norm = normalizeMobileDigits(mobile, countryCode || '+91');
+    const now = new Date().toISOString();
+    for (const l of db.authLeads || []) {
+      const emailMatch = cleanEmail && l.email && l.email.toLowerCase() === cleanEmail;
+      const mobMatch = norm.local && l.mobile && normalizeMobileDigits(l.mobile, l.countryCode || '+91').local === norm.local;
+      if (emailMatch || mobMatch) {
+        l.status = 'converted';
+        l.convertedUserId = userId;
+        l.convertedAt = now;
+      }
+    }
+  }
+
+  function buildLocalAnalytics(db, members) {
+    const nowMs = Date.now();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const loginLogs = db.loginLogs || [];
+    const authLeads = db.authLeads || [];
+    const memberSuccessLogins = loginLogs.filter(l => l.outcome === 'success' && l.role !== 'super_admin');
+    const logins24h = memberSuccessLogins.filter(l => (nowMs - new Date(l.time).getTime()) <= dayMs).length;
+    const avgCompletionPct = members.length
+      ? Math.round(members.reduce((sum, u) => sum + Number((u.profile && u.profile.completionPct) || 0), 0) / members.length)
+      : 0;
+    const planCounts = { Basic: 0, Premium: 0, Assisted: 0 };
+    const verificationCounts = { pending: 0, verified: 0, rejected: 0 };
+    const cityCounts = new Map();
+    for (const m of members) {
+      const pl = ['Premium', 'Assisted'].includes(m.membershipPlan) ? m.membershipPlan : 'Basic';
+      planCounts[pl]++;
+      const vf = ['verified', 'rejected'].includes(m.verificationStatus) ? m.verificationStatus : 'pending';
+      verificationCounts[vf]++;
+      const city = String((m.profile && m.profile.city) || '').trim();
+      if (city) cityCounts.set(city, (cityCounts.get(city) || 0) + 1);
+    }
+    const loginMethods = { Password: 0, 'Mobile OTP': 0, 'Email OTP': 0, Google: 0 };
+    for (const l of memberSuccessLogins) {
+      if (loginMethods[l.method] !== undefined) loginMethods[l.method]++;
+    }
+    const topCities = [...cityCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([city, count]) => ({ city, count }));
+    const dailySeries = [];
+    for (let i = 6; i >= 0; i--) {
+      const dt = new Date(nowMs - i * dayMs);
+      const key = dt.toISOString().slice(0, 10);
+      const label = dt.toLocaleDateString('en-US', { weekday: 'short' });
+      const registrations = members.filter(u => String(u.createdAt || '').slice(0, 10) === key).length;
+      const logins = memberSuccessLogins.filter(l => String(l.time || '').slice(0, 10) === key).length;
+      const leads = authLeads.filter(l => String(l.lastSeenAt || l.firstSeenAt || '').slice(0, 10) === key).length;
+      dailySeries.push({ date: key, label, registrations, logins, leads });
+    }
+    return {
+      totalUsers: members.length,
+      activeUsers: members.filter(u => u.status === 'active').length,
+      pendingUsers: members.filter(u => u.status === 'pending').length,
+      deactivatedUsers: members.filter(u => u.status === 'deactivated').length,
+      brides: members.filter(u => u.profile && u.profile.profile_for === 'bride').length,
+      grooms: members.filter(u => u.profile && u.profile.profile_for === 'groom').length,
+      totalInquiries: db.inquiries.length,
+      newInquiries: db.inquiries.filter(i => i.status === 'new').length,
+      totalPartnerships: db.partnerships.length,
+      pendingPartnerships: db.partnerships.filter(p => p.status === 'pending').length,
+      approvedPartners: db.partnerships.filter(p => p.status === 'approved').length,
+      totalInterests: db.interests.length,
+      totalMembershipRequests: (db.membershipRequests || []).length,
+      pendingMembershipRequests: (db.membershipRequests || []).filter(r => r.status === 'pending').length,
+      totalLogins: memberSuccessLogins.length,
+      logins24h,
+      uniqueLoggedInUsers: members.filter(u => (u.loginCount || 0) > 0).length,
+      totalLeads: authLeads.length,
+      incompleteLeads: authLeads.filter(l => l.status !== 'converted').length,
+      avgCompletionPct,
+      planCounts,
+      verificationCounts,
+      loginMethods,
+      topCities,
+      dailySeries
+    };
+  }
+
   const TS_API = {
     escapeHtml,
     STORAGE_KEY,
     async getMode() { return detectMode(); },
+    async getHealthInfo() { await detectMode(); return healthInfo; },
     async resolveUploadUrl(ref) {
       if (!ref) return '';
       if (ref.startsWith('idb:')) {
@@ -507,12 +735,18 @@
         verificationStatus: reqAppr ? 'pending' : 'verified',
         membershipPlan: 'Basic',
         passwordHash: await simpleHash(password),
+        registeredVia: String(payload.via || payload.biodata_source || 'manual'),
+        loginCount: 0,
+        lastLoginAt: null,
+        lastLoginMethod: '',
+        adminNotes: '',
         createdAt: now,
         updatedAt: now,
         profile
       };
       db.users.unshift(newUser);
-      db.activityLog.unshift({ id: 'act_' + Date.now(), text: `${full_name} (${profile.profile_for}) registered — status: ${newUser.status}.`, time: now });
+      markLocalLeadsConverted(db, { email, mobile: newUser.mobile, countryCode: newUser.countryCode, userId: newUser.id });
+      pushLocalLog(db.activityLog, { id: 'act_' + Date.now(), text: `${full_name} (${profile.profile_for}) registered — status: ${newUser.status}.`, time: now }, 100);
       saveLocalDb(db);
       return { ok: true, user: newUser };
     },
@@ -525,7 +759,13 @@
       const pwHash = await simpleHash(payload.password || '');
       if (!u || u.passwordHash !== pwHash) throw new Error('Invalid email/username or password.');
       if (payload.role === 'admin' && u.role !== 'super_admin') throw new Error('Super Admin access is restricted to authorised administrators.');
-      if (u.status === 'deactivated') throw new Error('Your account has been deactivated.');
+      if (u.status === 'deactivated') {
+        recordLocalBlockedLogin(db, u, 'Password');
+        saveLocalDb(db);
+        throw new Error('Your account has been deactivated.');
+      }
+      recordLocalSuccessLogin(db, u, 'Password');
+      saveLocalDb(db);
       setLocalSessionUid(u.id);
       return { ok: true, user: u };
     },
@@ -545,6 +785,8 @@
         maskedTarget = email;
         prefill = { email };
         if (!u) {
+          upsertLocalAuthLead(db, { email, source: 'Email OTP' });
+          saveLocalDb(db);
           const err = new Error('No member profile found for this email. Create a free profile to continue.');
           err.notRegistered = true;
           err.prefill = prefill;
@@ -560,6 +802,8 @@
         maskedTarget = `${countryCode} ${norm.local}`;
         prefill = { mobile: norm.local, countryCode };
         if (!u) {
+          upsertLocalAuthLead(db, { mobile: norm.local, countryCode, source: 'Mobile OTP' });
+          saveLocalDb(db);
           const err = new Error('No member profile found with this mobile number. Create a free profile to continue.');
           err.notRegistered = true;
           err.prefill = prefill;
@@ -567,10 +811,14 @@
         }
       }
       if (u.role === 'super_admin') throw new Error('Super Admin accounts must sign in using "Login with Password".');
-      if (u.status === 'deactivated') throw new Error('Your account has been deactivated.');
+      if (u.status === 'deactivated') {
+        recordLocalBlockedLogin(db, u, channel === 'email' ? 'Email OTP' : 'Mobile OTP');
+        saveLocalDb(db);
+        throw new Error('Your account has been deactivated.');
+      }
       const challengeToken = 'loc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
       const otp = String(Math.floor(100000 + Math.random() * 900000));
-      localOtpChallenges.set(challengeToken, { uid: u.id, otp, exp: Date.now() + 5 * 60 * 1000, attemptsLeft: 5 });
+      localOtpChallenges.set(challengeToken, { uid: u.id, channel, otp, exp: Date.now() + 5 * 60 * 1000, attemptsLeft: 5 });
       return { ok: true, channel, maskedTarget, challengeToken, expiresInSeconds: 300, demoMode: true, demoOtp: otp };
     },
 
@@ -590,7 +838,14 @@
       const db = await ensureLocalDb();
       const u = db.users.find(x => x.id === entry.uid);
       if (!u || u.role === 'super_admin') throw new Error('Account cannot sign in via OTP.');
-      if (u.status === 'deactivated') throw new Error('Your account has been deactivated.');
+      const method = entry.channel === 'email' ? 'Email OTP' : 'Mobile OTP';
+      if (u.status === 'deactivated') {
+        recordLocalBlockedLogin(db, u, method);
+        saveLocalDb(db);
+        throw new Error('Your account has been deactivated.');
+      }
+      recordLocalSuccessLogin(db, u, method);
+      saveLocalDb(db);
       setLocalSessionUid(u.id);
       return { ok: true, user: u };
     },
@@ -602,9 +857,19 @@
       if (!email || !email.includes('@')) throw new Error('Please enter a valid Google email address.');
       const db = await ensureLocalDb();
       const u = db.users.find(x => x.email.toLowerCase() === email) || null;
-      if (!u) return { ok: true, registered: false, email, name };
+      if (!u) {
+        upsertLocalAuthLead(db, { name, email, source: 'Google' });
+        saveLocalDb(db);
+        return { ok: true, registered: false, email, name };
+      }
       if (u.role === 'super_admin') throw new Error('Super Admin accounts must sign in using "Login with Password".');
-      if (u.status === 'deactivated') throw new Error('Your account has been deactivated.');
+      if (u.status === 'deactivated') {
+        recordLocalBlockedLogin(db, u, 'Google');
+        saveLocalDb(db);
+        throw new Error('Your account has been deactivated.');
+      }
+      recordLocalSuccessLogin(db, u, 'Google');
+      saveLocalDb(db);
       setLocalSessionUid(u.id);
       return { ok: true, registered: true, user: u };
     },
@@ -937,24 +1202,125 @@
       const members = db.users.filter(u => u.role === 'user');
       return {
         ok: true,
-        stats: {
-          totalUsers: members.length,
-          activeUsers: members.filter(u => u.status === 'active').length,
-          pendingUsers: members.filter(u => u.status === 'pending').length,
-          deactivatedUsers: members.filter(u => u.status === 'deactivated').length,
-          brides: members.filter(u => u.profile.profile_for === 'bride').length,
-          grooms: members.filter(u => u.profile.profile_for === 'groom').length,
-          totalInquiries: db.inquiries.length,
-          newInquiries: db.inquiries.filter(i => i.status === 'new').length,
-          totalPartnerships: db.partnerships.length,
-          pendingPartnerships: db.partnerships.filter(p => p.status === 'pending').length,
-          approvedPartners: db.partnerships.filter(p => p.status === 'approved').length,
-          totalInterests: db.interests.length,
-          totalMembershipRequests: (db.membershipRequests || []).length,
-          pendingMembershipRequests: (db.membershipRequests || []).filter(r => r.status === 'pending').length
-        },
-        users: members, inquiries: db.inquiries, partnerships: db.partnerships, membershipRequests: db.membershipRequests || [], settings: db.settings, activityLog: db.activityLog.slice(0, 20)
+        stats: buildLocalAnalytics(db, members),
+        storageInfo: { type: healthInfo.storage || 'browser', cloudConfigured: Boolean(healthInfo.cloudConfigured), isVercel: Boolean(healthInfo.isVercel) },
+        users: members,
+        loginLogs: (db.loginLogs || []).slice(0, 200),
+        authLeads: db.authLeads || [],
+        inquiries: db.inquiries,
+        partnerships: db.partnerships,
+        membershipRequests: db.membershipRequests || [],
+        settings: db.settings,
+        activityLog: db.activityLog.slice(0, 30)
       };
+    },
+
+    async adminCreateUser(payload) {
+      if (await detectMode() === 'server') return apiReq('POST', '/api/admin/users', payload);
+      const db = await ensureLocalDb();
+      const email = String(payload.email || '').trim().toLowerCase();
+      const full_name = String(payload.full_name || '').trim();
+      const username = String(payload.username || '').trim() || (email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '_') + '_' + Math.random().toString(36).slice(2, 5)).slice(0, 20);
+      const password = String(payload.password || 'Tujhi@2026');
+      if (!email || !full_name) throw new Error('Full name and email are required.');
+      if (password.length < 8) throw new Error('Password must be at least 8 characters.');
+      if (db.users.some(u => u.email.toLowerCase() === email || u.username.toLowerCase() === username.toLowerCase())) {
+        throw new Error('A member with this email or username already exists.');
+      }
+      const now = new Date().toISOString();
+      const pf = payload.profile_for === 'groom' ? 'groom' : 'bride';
+      const profile = {
+        profile_for: pf,
+        created_by: String(payload.created_by || 'Admin Desk'),
+        full_name,
+        dob: String(payload.dob || ''),
+        height: String(payload.height || ''),
+        marital_status: String(payload.marital_status || 'Never married'),
+        mother_tongue: String(payload.mother_tongue || 'Marathi'),
+        diet: String(payload.diet || ''),
+        city: String(payload.city || ''),
+        state: String(payload.state || ''),
+        country: String(payload.country || 'India'),
+        about: String(payload.about || ''),
+        religion: String(payload.religion || 'Hindu'),
+        caste: String(payload.caste || ''),
+        education: String(payload.education || ''),
+        degree: String(payload.degree || ''),
+        occupation: String(payload.occupation || ''),
+        profile_photo: pf === 'groom' ? 'assets/images/real/groom-4.jpg' : 'assets/images/real/bride-2.jpg',
+        photos: [],
+        id_type: String(payload.id_type || 'Manual Admin Verification'),
+        id_document_name: '',
+        id_document_url: ''
+      };
+      profile.completionPct = calcCompletion(profile);
+      const newUser = {
+        id: 'usr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        username, email,
+        countryCode: String(payload.country_code || '+91'),
+        mobile: String(payload.mobile || ''),
+        role: 'user',
+        status: ['pending', 'active', 'deactivated'].includes(payload.status) ? payload.status : 'active',
+        verificationStatus: ['pending', 'verified', 'rejected'].includes(payload.verificationStatus) ? payload.verificationStatus : 'verified',
+        membershipPlan: ['Basic', 'Premium', 'Assisted'].includes(payload.membershipPlan) ? payload.membershipPlan : 'Basic',
+        passwordHash: await simpleHash(password),
+        registeredVia: 'admin_created',
+        loginCount: 0,
+        lastLoginAt: null,
+        lastLoginMethod: '',
+        adminNotes: String(payload.adminNotes || ''),
+        createdAt: now,
+        updatedAt: now,
+        profile
+      };
+      db.users.unshift(newUser);
+      markLocalLeadsConverted(db, { email, mobile: newUser.mobile, countryCode: newUser.countryCode, userId: newUser.id });
+      pushLocalLog(db.activityLog, { id: 'act_' + Date.now(), text: `Admin manually onboarded ${full_name} (${pf}) — status: ${newUser.status}.`, time: now }, 100);
+      saveLocalDb(db);
+      return { ok: true, user: newUser };
+    },
+
+    async adminBulkUsers(ids, action) {
+      if (await detectMode() === 'server') return apiReq('POST', '/api/admin/users/bulk', { ids, action });
+      const db = await ensureLocalDb();
+      const idSet = new Set((ids || []).map(String));
+      const now = new Date().toISOString();
+      let affected = 0;
+      if (action === 'delete') {
+        const before = db.users.length;
+        db.users = db.users.filter(u => !(u.role !== 'super_admin' && idSet.has(u.id)));
+        affected = before - db.users.length;
+        db.interests = (db.interests || []).filter(i => !idSet.has(i.fromUserId) && !idSet.has(i.toUserId));
+      } else {
+        for (const u of db.users) {
+          if (u.role === 'super_admin' || !idSet.has(u.id)) continue;
+          if (action === 'approve') { u.status = 'active'; u.verificationStatus = 'verified'; }
+          else if (action === 'activate') { u.status = 'active'; }
+          else if (action === 'deactivate') { u.status = 'deactivated'; }
+          u.updatedAt = now;
+          affected++;
+        }
+      }
+      pushLocalLog(db.activityLog, { id: 'act_' + Date.now(), text: `Admin ran bulk action "${action}" on ${affected} member(s).`, time: now }, 100);
+      saveLocalDb(db);
+      return { ok: true, affected };
+    },
+
+    async adminDeleteLead(id) {
+      if (await detectMode() === 'server') return apiReq('DELETE', `/api/admin/leads/${id}`);
+      const db = await ensureLocalDb();
+      db.authLeads = (db.authLeads || []).filter(l => l.id !== id);
+      saveLocalDb(db);
+      return { ok: true };
+    },
+
+    async adminClearLoginLogs() {
+      if (await detectMode() === 'server') return apiReq('DELETE', '/api/admin/login-logs');
+      const db = await ensureLocalDb();
+      db.loginLogs = [];
+      pushLocalLog(db.activityLog, { id: 'act_' + Date.now(), text: 'Super Admin cleared login history logs.', time: new Date().toISOString() }, 100);
+      saveLocalDb(db);
+      return { ok: true };
     },
 
     async adminUpdateUser(id, patch) {
@@ -967,6 +1333,7 @@
       if (patch.membershipPlan) u.membershipPlan = String(patch.membershipPlan);
       if (patch.mobile !== undefined) u.mobile = String(patch.mobile);
       if (patch.email !== undefined) u.email = String(patch.email);
+      if (patch.adminNotes !== undefined) u.adminNotes = String(patch.adminNotes);
       if (patch.profile && typeof patch.profile === 'object') { u.profile = { ...u.profile, ...patch.profile }; u.profile.completionPct = calcCompletion(u.profile); }
       u.updatedAt = new Date().toISOString();
       db.activityLog.unshift({

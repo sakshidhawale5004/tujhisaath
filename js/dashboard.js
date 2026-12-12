@@ -87,6 +87,12 @@
     document.getElementById('secPlan').textContent = u.membershipPlan || 'Basic';
     document.getElementById('secVerif').textContent = u.verificationStatus || 'pending';
     document.getElementById('secIdDoc').textContent = (p.id_type ? p.id_type + ' — ' : '') + (p.id_document_name || 'Submitted');
+    const lastLoginEl = document.getElementById('secLastLogin');
+    if (lastLoginEl) {
+      lastLoginEl.textContent = u.lastLoginAt
+        ? `${new Date(u.lastLoginAt).toLocaleString()} (${u.lastLoginMethod || 'Login'} · ${u.loginCount || 1} total)`
+        : 'Current session';
+    }
 
     const mem = currentMembership || {};
     const planName = u.membershipPlan || 'Basic';

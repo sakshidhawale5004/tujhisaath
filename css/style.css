@@ -1172,9 +1172,130 @@ section { position: relative; }
 }
 .kpi-card .kpi-num { font-family: var(--f-head); font-size: 2.1rem; font-weight: 700; color: var(--ts-maroon); line-height: 1.1; }
 .status-pill { font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; display: inline-block; }
-.status-active, .status-approved, .status-verified, .status-resolved { background: #DEF7EC; color: #03543F; }
-.status-pending, .status-new, .status-reviewed { background: #FEF3C7; color: #92400E; }
-.status-deactivated, .status-rejected { background: #FDE8E8; color: #9B1C1C; }
+.status-active, .status-approved, .status-verified, .status-resolved, .status-success, .status-converted { background: #DEF7EC; color: #03543F; }
+.status-pending, .status-new, .status-reviewed, .status-incomplete, .status-lead_unregistered { background: #FEF3C7; color: #92400E; }
+.status-deactivated, .status-rejected, .status-blocked { background: #FDE8E8; color: #9B1C1C; }
+
+/* Advanced Super Admin Dashboard Styles */
+.admin-top-bar {
+  background: #fff;
+  border-radius: 18px;
+  padding: 14px 18px;
+  border: 1px solid rgba(88, 27, 41, 0.08);
+  box-shadow: var(--ts-shadow-sm);
+}
+.sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+.sync-pill.is-cloud { background: #DEF7EC; color: #03543F; }
+.sync-pill.is-local { background: #FEF3C7; color: #92400E; }
+.sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+  animation: tsPulseDot 1.8s ease-in-out infinite;
+}
+@keyframes tsPulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+.portal-nav .nav-link .admin-nav-badge {
+  margin-left: auto;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(88, 27, 41, 0.1);
+  color: var(--ts-maroon);
+}
+.portal-nav .nav-link.active .admin-nav-badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+.ts-bar-chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+  min-height: 170px;
+  padding-top: 16px;
+}
+.ts-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.ts-bar-pair {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  height: 120px;
+  width: 100%;
+  background: rgba(88, 27, 41, 0.03);
+  border-radius: 10px;
+  padding: 6px 4px 0;
+}
+.ts-bar {
+  width: 11px;
+  min-height: 4px;
+  border-radius: 6px 6px 2px 2px;
+  transition: height 0.35s ease;
+}
+.ts-bar.is-reg { background: var(--ts-maroon); }
+.ts-bar.is-login { background: #D49A2A; }
+.ts-bar.is-lead { background: #0EA5E9; }
+.ts-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 0.76rem;
+  color: var(--ts-muted);
+}
+.ts-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+  margin-right: 5px;
+}
+.admin-bulk-bar {
+  background: #FFF9EC;
+  border: 1px solid rgba(212, 154, 42, 0.35);
+  border-radius: 14px;
+  padding: 10px 14px;
+}
+.method-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #F3EFEA;
+  color: var(--ts-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.admin-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+}
+.admin-profile-grid .kv-box {
+  background: #FAF7F4;
+  border: 1px solid rgba(88, 27, 41, 0.07);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
 
 /* =========================================================
    DEEP MAROON MULTI-COLUMN FOOTER (Dribbble Reference)

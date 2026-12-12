@@ -1170,6 +1170,8 @@
       try {
         const fd = new FormData(form);
         const payload = Object.fromEntries(fd.entries());
+        const regVia = (qs.get('via') || '').trim();
+        if (regVia) payload.via = regVia;
         payload.biodata_source = biodataMeta.source;
         if (biodataMeta.documentName) payload.biodata_document_name = biodataMeta.documentName;
         if (biodataMeta.documentData) payload.biodata_document_data = biodataMeta.documentData;
@@ -1458,7 +1460,7 @@
         showToast('OTP generated! Enter the 6-digit code to continue.');
       } catch (err) {
         if (err.notRegistered) {
-          const qs = new URLSearchParams({ mobile: digits, cc: ccSelect.value }).toString();
+          const qs = new URLSearchParams({ mobile: digits, cc: ccSelect.value, via: 'mobile_otp' }).toString();
           mobUnreg.innerHTML =
             `<div class="alert alert-warning small py-2 mb-0">` +
             `<div>${esc(err.message)}</div>` +
@@ -1485,7 +1487,7 @@
         showToast('Email OTP generated! Check the code below to continue.');
       } catch (err) {
         if (err.notRegistered) {
-          const qs = new URLSearchParams({ email }).toString();
+          const qs = new URLSearchParams({ email, via: 'email_otp' }).toString();
           emailUnreg.innerHTML =
             `<div class="alert alert-warning small py-2 mb-0">` +
             `<div>${esc(err.message)}</div>` +

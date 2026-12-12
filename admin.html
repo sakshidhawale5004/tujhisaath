@@ -38,40 +38,82 @@
     <div class="form-card text-center mx-auto my-5" style="max-width:500px">
       <div class="icon3d mx-auto mb-3"><i class="bi bi-shield-lock"></i></div>
       <h3>Super Admin Portal</h3>
-      <p class="text-muted">Authorised Super Admin authentication is required to view registrations, verify IDs, manage inquiries, and approve partners.</p>
+      <p class="text-muted">Authorised Super Admin authentication is required to view registrations, login activity, verify IDs, manage inquiries, and approve partners.</p>
       <a href="login.html?mode=password&role=admin" class="btn btn-ts">Sign In as Super Admin</a>
     </div>
   </div>
 
   <div class="container-fluid px-lg-4" id="adminApp" style="display:none">
+    <!-- Top Live Control & Sync Bar -->
+    <div class="admin-top-bar mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="sync-pill is-local" id="adminSyncPill"><span class="sync-dot"></span><span id="adminSyncText">Checking database sync...</span></span>
+        <button type="button" class="btn btn-sm btn-outline-warning d-none" id="openCloudSetupBtn"><i class="bi bi-cloud-arrow-up me-1"></i>Connect Vercel Cloud DB</button>
+        <span class="small text-muted" id="adminLastSyncedLabel"></span>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="form-check form-switch mb-0 me-2 small">
+          <input class="form-check-input" type="checkbox" id="adminAutoRefreshSwitch" checked>
+          <label class="form-check-label fw-semibold" for="adminAutoRefreshSwitch">Live Auto-Sync (15s)</label>
+        </div>
+        <button type="button" class="btn btn-sm btn-ts-outline" id="adminRefreshBtn"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+        <button type="button" class="btn btn-sm btn-ts" id="openAddUserBtn"><i class="bi bi-person-plus-fill me-1"></i>Add Member</button>
+      </div>
+    </div>
+
     <div class="row g-4">
       <div class="col-lg-3 col-xl-2">
         <aside class="portal-sidebar sticky-lg-top" style="top:96px">
           <nav class="nav flex-column portal-nav" id="adminNav">
             <a class="nav-link active" data-tab="overview"><i class="bi bi-speedometer2"></i>Overview &amp; Stats</a>
-            <a class="nav-link" data-tab="users"><i class="bi bi-people-fill"></i>Users &amp; Profiles</a>
-            <a class="nav-link" data-tab="memberships"><i class="bi bi-stars"></i>Plan Upgrades</a>
-            <a class="nav-link" data-tab="inquiries"><i class="bi bi-chat-left-text"></i>Inquiries</a>
-            <a class="nav-link" data-tab="partners"><i class="bi bi-building-check"></i>Partnerships</a>
+            <a class="nav-link" data-tab="users"><i class="bi bi-people-fill"></i>Users &amp; Profiles<span class="admin-nav-badge d-none" id="navBadgeUsers">0</span></a>
+            <a class="nav-link" data-tab="logins"><i class="bi bi-box-arrow-in-right"></i>Logins &amp; Leads<span class="admin-nav-badge d-none" id="navBadgeLogins">0</span></a>
+            <a class="nav-link" data-tab="memberships"><i class="bi bi-stars"></i>Plan Upgrades<span class="admin-nav-badge d-none" id="navBadgeMemberships">0</span></a>
+            <a class="nav-link" data-tab="inquiries"><i class="bi bi-chat-left-text"></i>Inquiries<span class="admin-nav-badge d-none" id="navBadgeInquiries">0</span></a>
+            <a class="nav-link" data-tab="partners"><i class="bi bi-building-check"></i>Partnerships<span class="admin-nav-badge d-none" id="navBadgePartners">0</span></a>
             <a class="nav-link" data-tab="settings"><i class="bi bi-sliders"></i>Site Settings</a>
           </nav>
         </aside>
       </div>
 
       <div class="col-lg-9 col-xl-10">
-        <!-- OVERVIEW & STATISTICS -->
+        <!-- OVERVIEW & ANALYTICS -->
         <section class="admin-pane" id="atab-overview">
           <div class="row g-3 mb-4" id="adminKpis"></div>
-          <div class="row g-4">
-            <div class="col-lg-6">
+          <div class="row g-4 mb-4">
+            <div class="col-lg-7">
               <div class="form-card h-100">
-                <h5 class="mb-3">Registration &amp; Profile Breakdown</h5>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                  <h5 class="mb-0">7-Day Registrations, Logins &amp; Leads</h5>
+                  <div class="ts-chart-legend">
+                    <span><i class="ts-legend-dot" style="background:var(--ts-maroon)"></i>Registrations</span>
+                    <span><i class="ts-legend-dot" style="background:#D49A2A"></i>Logins</span>
+                    <span><i class="ts-legend-dot" style="background:#0EA5E9"></i>Leads</span>
+                  </div>
+                </div>
+                <div id="adminTrendChart"></div>
+              </div>
+            </div>
+            <div class="col-lg-5">
+              <div class="form-card h-100">
+                <h5 class="mb-3">Registration, Plan &amp; Profile Breakdown</h5>
                 <div id="adminStatsBreakdown"></div>
               </div>
             </div>
-            <div class="col-lg-6">
+          </div>
+          <div class="row g-4">
+            <div class="col-lg-5">
               <div class="form-card h-100">
-                <h5 class="mb-3">Recent Platform Activity</h5>
+                <h5 class="mb-3">Login Channels &amp; Top Cities</h5>
+                <div id="adminInsightsBox"></div>
+              </div>
+            </div>
+            <div class="col-lg-7">
+              <div class="form-card h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <h5 class="mb-0">Recent Platform Activity</h5>
+                  <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" data-jump-tab="logins">View All Logins &rarr;</button>
+                </div>
                 <div id="adminActivityList" class="small"></div>
               </div>
             </div>
@@ -82,25 +124,146 @@
         <section class="admin-pane d-none" id="atab-users">
           <div class="form-card">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-              <h4 class="mb-0">Registered Users &amp; Matrimonial Profiles</h4>
+              <div>
+                <h4 class="mb-0">Registered Users &amp; Matrimonial Profiles</h4>
+                <small class="text-muted">All completed registrations with live ID verification, login counts, and quick actions</small>
+              </div>
               <div class="d-flex flex-wrap gap-2">
-                <input id="adminUserSearch" class="form-control form-control-sm" placeholder="Search name, city, email..." style="width:210px">
-                <select id="adminUserStatusFilter" class="form-select form-select-sm" style="width:150px">
+                <input id="adminUserSearch" class="form-control form-control-sm" placeholder="Search name, city, email, mobile..." style="width:220px">
+                <select id="adminUserStatusFilter" class="form-select form-select-sm" style="width:140px">
                   <option value="all">All Statuses</option>
                   <option value="pending">Pending Approval</option>
                   <option value="active">Active</option>
                   <option value="deactivated">Deactivated</option>
                 </select>
+                <select id="adminUserGenderFilter" class="form-select form-select-sm" style="width:125px">
+                  <option value="all">All Profiles</option>
+                  <option value="bride">Brides</option>
+                  <option value="groom">Grooms</option>
+                </select>
+                <select id="adminUserPlanFilter" class="form-select form-select-sm" style="width:125px">
+                  <option value="all">All Plans</option>
+                  <option value="Basic">Basic</option>
+                  <option value="Premium">Premium</option>
+                  <option value="Assisted">Assisted</option>
+                </select>
+                <select id="adminUserSort" class="form-select form-select-sm" style="width:165px">
+                  <option value="newest">Newest Registered</option>
+                  <option value="lastLogin">Most Recent Login</option>
+                  <option value="mostLogins">Most Logins</option>
+                  <option value="completion">Highest Completion %</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="exportUsersCsvBtn"><i class="bi bi-download me-1"></i>CSV</button>
+              </div>
+            </div>
+
+            <div id="adminBulkBar" class="d-none mb-3">
+              <div class="admin-bulk-bar d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span class="small fw-semibold"><span id="adminBulkCount">0</span> member(s) selected</span>
+                <div class="d-flex flex-wrap gap-2">
+                  <button type="button" class="btn btn-sm btn-success" data-bulk-act="approve"><i class="bi bi-check-lg me-1"></i>Approve &amp; Verify</button>
+                  <button type="button" class="btn btn-sm btn-outline-warning" data-bulk-act="deactivate"><i class="bi bi-pause-circle me-1"></i>Deactivate</button>
+                  <button type="button" class="btn btn-sm btn-outline-danger" data-bulk-act="delete"><i class="bi bi-trash me-1"></i>Delete</button>
+                  <button type="button" class="btn btn-sm btn-light" id="adminBulkClearBtn">Clear</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-hover align-middle small">
+                <thead class="table-light">
+                  <tr>
+                    <th style="width:32px"><input type="checkbox" class="form-check-input" id="adminUsersSelectAll" aria-label="Select all users"></th>
+                    <th>Profile</th>
+                    <th>Category &amp; Location</th>
+                    <th>Last Login &amp; Count</th>
+                    <th>ID Verification</th>
+                    <th>Status &amp; Plan</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminUsersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- LOGIN ACTIVITY & SIGN-IN LEADS -->
+        <section class="admin-pane d-none" id="atab-logins">
+          <div class="row g-3 mb-4" id="adminLoginKpis"></div>
+
+          <div class="form-card mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h4 class="mb-0">Users Who Made a Login</h4>
+                <small class="text-muted">Every sign-in across Password, Mobile OTP, Email OTP &amp; Google (plus unregistered login attempts)</small>
+              </div>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <input id="loginLogSearch" class="form-control form-control-sm" placeholder="Search name, email, mobile..." style="width:200px">
+                <select id="loginLogMethodFilter" class="form-select form-select-sm" style="width:145px">
+                  <option value="all">All Methods</option>
+                  <option value="Mobile OTP">Mobile OTP</option>
+                  <option value="Email OTP">Email OTP</option>
+                  <option value="Google">Google</option>
+                  <option value="Password">Password</option>
+                </select>
+                <select id="loginLogOutcomeFilter" class="form-select form-select-sm" style="width:170px">
+                  <option value="all">All Outcomes</option>
+                  <option value="success">Successful Logins</option>
+                  <option value="lead_unregistered">Incomplete Sign-In Leads</option>
+                  <option value="blocked">Blocked</option>
+                </select>
+                <div class="form-check form-check-inline mb-0 small">
+                  <input class="form-check-input" type="checkbox" id="loginIncludeAdmin">
+                  <label class="form-check-label" for="loginIncludeAdmin">Show Admin Logins</label>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="exportLoginsCsvBtn"><i class="bi bi-download me-1"></i>CSV</button>
+                <button type="button" class="btn btn-sm btn-outline-danger" id="clearLoginLogsBtn" title="Clear Log History"><i class="bi bi-trash"></i></button>
               </div>
             </div>
             <div class="table-responsive">
               <table class="table table-hover align-middle small">
                 <thead class="table-light">
                   <tr>
-                    <th>Profile</th><th>Category &amp; Location</th><th>ID Verification</th><th>Account Status</th><th>Plan</th><th>Actions</th>
+                    <th>User / Visitor</th>
+                    <th>Login Method</th>
+                    <th>Outcome</th>
+                    <th>Account Status</th>
+                    <th>Device / Browser</th>
+                    <th>Timestamp</th>
                   </tr>
                 </thead>
-                <tbody id="adminUsersBody"></tbody>
+                <tbody id="adminLoginLogsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h4 class="mb-0">Sign-In Leads (Pre-Registration / Incomplete Google &amp; OTP Logins)</h4>
+                <small class="text-muted">Visitors who signed in via Google or requested OTP before completing the 6-step registration form</small>
+              </div>
+              <select id="leadStatusFilter" class="form-select form-select-sm" style="width:175px">
+                <option value="all">All Leads</option>
+                <option value="incomplete">Incomplete Only</option>
+                <option value="converted">Converted to Member</option>
+              </select>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle small">
+                <thead class="table-light">
+                  <tr>
+                    <th>Visitor</th>
+                    <th>Email / Mobile</th>
+                    <th>Entry Source</th>
+                    <th>Attempts</th>
+                    <th>Last Seen</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminAuthLeadsBody"></tbody>
               </table>
             </div>
           </div>
@@ -184,31 +347,101 @@
   </div>
 </main>
 
-<!-- Edit User Modal -->
+<!-- Inspect & Edit User Modal -->
 <div class="modal fade" id="editUserModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
     <form id="adminEditUserForm" class="modal-content border-0 rounded-4 p-4">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <h4 class="mb-0">Manage User &amp; Profile</h4>
+        <div class="d-flex align-items-center gap-3">
+          <img id="editModalPhoto" src="assets/images/real/bride-2.jpg" alt="Profile" width="54" height="54" class="rounded-circle object-fit-cover border" style="object-position:center top;">
+          <div>
+            <h4 class="mb-0" id="editModalTitle">Manage User &amp; Profile</h4>
+            <div class="small text-muted" id="editModalMeta"></div>
+          </div>
+        </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <input type="hidden" name="userId">
+      <div id="adminEditGalleryStrip" class="thumbs mb-3 d-none"></div>
       <div class="row g-3">
-        <div class="col-md-6"><label class="form-label">Full Name</label><input name="full_name" class="form-control" required></div>
-        <div class="col-md-6"><label class="form-label">Email</label><input name="email" class="form-control" required></div>
+        <div class="col-md-4"><label class="form-label">Full Name</label><input name="full_name" class="form-control" required></div>
+        <div class="col-md-4"><label class="form-label">Email</label><input name="email" class="form-control" required></div>
         <div class="col-md-4"><label class="form-label">Mobile</label><input name="mobile" class="form-control"></div>
         <div class="col-md-4"><label class="form-label">City</label><input name="city" class="form-control"></div>
         <div class="col-md-4"><label class="form-label">Occupation</label><input name="occupation" class="form-control"></div>
         <div class="col-md-4"><label class="form-label">Account Status</label><select name="status" class="form-select"><option value="pending">pending</option><option value="active">active</option><option value="deactivated">deactivated</option></select></div>
         <div class="col-md-4"><label class="form-label">ID Verification</label><select name="verificationStatus" class="form-select"><option value="pending">pending</option><option value="verified">verified</option><option value="rejected">rejected</option></select></div>
         <div class="col-md-4"><label class="form-label">Membership Plan</label><select name="membershipPlan" class="form-select"><option>Basic</option><option>Premium</option><option>Assisted</option></select></div>
+        <div class="col-md-4"><label class="form-label">Admin Notes</label><input name="adminNotes" class="form-control" placeholder="Internal coordinator notes..."></div>
         <div class="col-12"><div class="p-3 bg-light rounded-3 small" id="adminIdVaultInfo"></div></div>
+        <div class="col-12">
+          <div class="border rounded-3 p-3">
+            <strong class="d-block small mb-2 text-danger"><i class="bi bi-card-text me-1"></i>Full Submitted Biodata &amp; Family Details</strong>
+            <div id="adminProfileFullView" class="admin-profile-grid small"></div>
+          </div>
+        </div>
       </div>
       <div class="text-end mt-4">
         <button type="button" class="btn btn-light me-2" data-bs-dismiss="modal">Cancel</button>
         <button type="submit" class="btn btn-ts">Save User Changes</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- Add Member Modal -->
+<div class="modal fade" id="addUserModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <form id="adminAddUserForm" class="modal-content border-0 rounded-4 p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0"><i class="bi bi-person-plus-fill text-danger me-2"></i>Add / Onboard Member</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Full Name *</label><input name="full_name" class="form-control" required></div>
+        <div class="col-md-6"><label class="form-label">Email *</label><input name="email" type="email" class="form-control" required></div>
+        <div class="col-md-4"><label class="form-label">Mobile</label><input name="mobile" class="form-control" placeholder="10-digit mobile"></div>
+        <div class="col-md-4"><label class="form-label">Profile For</label><select name="profile_for" class="form-select"><option value="bride">Bride</option><option value="groom">Groom</option></select></div>
+        <div class="col-md-4"><label class="form-label">Temporary Password *</label><input name="password" type="text" class="form-control" value="Tujhi@2026" minlength="8" required></div>
+        <div class="col-md-4"><label class="form-label">City</label><input name="city" class="form-control" placeholder="Pune / Mumbai"></div>
+        <div class="col-md-4"><label class="form-label">State</label><input name="state" class="form-control" value="Maharashtra"></div>
+        <div class="col-md-4"><label class="form-label">Religion</label><input name="religion" class="form-control" value="Hindu"></div>
+        <div class="col-md-4"><label class="form-label">Education</label><input name="degree" class="form-control" placeholder="B.E. / MBA"></div>
+        <div class="col-md-4"><label class="form-label">Occupation</label><input name="occupation" class="form-control" placeholder="Software Engineer"></div>
+        <div class="col-md-4"><label class="form-label">Membership Plan</label><select name="membershipPlan" class="form-select"><option>Basic</option><option>Premium</option><option>Assisted</option></select></div>
+        <div class="col-md-6"><label class="form-label">Initial Account Status</label><select name="status" class="form-select"><option value="active">Active (Live Immediately)</option><option value="pending">Pending Approval</option></select></div>
+        <div class="col-md-6"><label class="form-label">ID Verification</label><select name="verificationStatus" class="form-select"><option value="verified">Verified</option><option value="pending">Pending</option></select></div>
+        <div class="col-12"><label class="form-label">Admin Notes</label><input name="adminNotes" class="form-control" placeholder="e.g. Onboarded from WhatsApp / Google sign-in lead"></div>
+      </div>
+      <div class="text-end mt-4">
+        <button type="button" class="btn btn-light me-2" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-ts">Create Member Profile</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Vercel Cloud Database Setup Guide Modal -->
+<div class="modal fade" id="cloudSetupModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 rounded-4 p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0"><i class="bi bi-cloud-check text-danger me-2"></i>Enable Real-Time Cross-Device Sync on Vercel</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="alert alert-warning small">
+        <strong>Why am I seeing "Browser-Only Preview Mode"?</strong><br>
+        Right now, your browser is storing data in local browser storage because <code>UPSTASH_REDIS_REST_URL</code> / <code>KV_REST_API_URL</code> is not connected on Vercel yet. Without a cloud database, registrations made on another phone/PC stay inside that visitor's browser.
+      </div>
+      <ol class="small lh-lg mb-3">
+        <li>Open your project in <strong>Vercel Dashboard</strong> &rarr; <strong>Storage</strong> (or <strong>Marketplace</strong>) &rarr; click <strong>Create Database</strong> &rarr; select <strong>Upstash Redis</strong> (Free Tier).</li>
+        <li>Connect it to your <code>tujhisaath</code> Vercel project (Vercel automatically adds <code>KV_REST_API_URL</code> / <code>KV_REST_API_TOKEN</code> or <code>UPSTASH_REDIS_REST_URL</code> / <code>UPSTASH_REDIS_REST_TOKEN</code> environment variables).</li>
+        <li>Go to <strong>Deployments</strong> &rarr; click <strong>Redeploy</strong> on your latest deployment. Refresh this page and the green <strong>Cloud Sync Active</strong> badge will appear automatically!</li>
+      </ol>
+      <div class="text-end">
+        <button type="button" class="btn btn-ts" data-bs-dismiss="modal">Got It</button>
+      </div>
+    </div>
   </div>
 </div>
 
