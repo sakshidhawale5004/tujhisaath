@@ -1643,7 +1643,8 @@ section { position: relative; }
   border: none;
   border-radius: 24px;
   box-shadow: 0 32px 72px -18px rgba(30, 7, 13, 0.45);
-  overflow: hidden;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
 }
 .welcome-auth-card {
   background: #fff;
@@ -1654,7 +1655,7 @@ section { position: relative; }
 .ts-login-modal .welcome-auth-card {
   box-shadow: none;
   border: none;
-  padding: 36px 34px 30px;
+  padding: 28px 30px 24px;
 }
 .welcome-close-btn {
   position: absolute;

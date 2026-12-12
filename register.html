@@ -53,6 +53,16 @@
       <div class="assurance-item"><i class="bi bi-patch-check"></i><div><strong class="d-block">Free Basic Activation</strong><span class="text-muted">No fee to create &amp; verify profile</span></div></div>
     </div>
 
+    <div id="googleConnectedBanner" class="alert alert-success border-0 shadow-sm rounded-4 d-none mb-3" style="max-width:680px;margin:0 auto;">
+      <div class="d-flex align-items-center gap-3">
+        <i class="bi bi-check-circle-fill fs-4 text-success"></i>
+        <div class="small">
+          <strong class="d-block">Google Account Connected: <span id="gcBannerIdentity"></span></strong>
+          <span class="text-muted">Complete these quick steps to activate your Tujhi Saath profile.</span>
+        </div>
+      </div>
+    </div>
+
     <!-- ONBOARDING STEP 1: Profile For & Gender (Screenshots 2 & 3) -->
     <div id="onboardStep1" class="onboard-card" data-reveal>
       <h2>Who is this profile for?</h2>
@@ -171,7 +181,7 @@
     <!-- ONBOARDING STEP 3: Full 6-Step Matrimony Registration Form -->
     <div id="regFormWrap" class="d-none">
     <form id="regForm" class="form-card reg-card" novalidate enctype="multipart/form-data">
-      <input type="text" name="website" class="hp hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <input type="text" name="ts_hp_guard" class="hp hp-field" tabindex="-1" autocomplete="new-password" aria-hidden="true">
       <input type="hidden" name="country_code" value="+91">
 
       <div class="reg-selection-banner">

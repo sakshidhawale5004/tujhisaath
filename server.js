@@ -573,7 +573,7 @@ const server = http.createServer(async (req, res) => {
 
       if (req.method === 'POST' && pathname === '/api/auth/register') {
         const body = await readJsonBody(req);
-        if (body.website) return sendJson(res, 400, { ok: false, error: 'Spam check triggered.' });
+        if (body.website || body.ts_hp_guard) return sendJson(res, 400, { ok: false, error: 'Spam check triggered.' });
         const email = String(body.email || '').trim().toLowerCase();
         const username = String(body.username || '').trim();
         const password = String(body.password || '');
@@ -801,7 +801,6 @@ const server = http.createServer(async (req, res) => {
 
       if (req.method === 'POST' && pathname === '/api/auth/google') {
         const body = await readJsonBody(req);
-        if (body.website) return sendJson(res, 400, { ok: false, error: 'Spam check triggered.' });
         const email = String(body.email || '').trim().toLowerCase();
         const name = String(body.name || '').trim();
         if (!email || !email.includes('@')) {

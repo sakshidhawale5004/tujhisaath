@@ -285,7 +285,10 @@
     const r = await fetch(url, opts);
     const data = await r.json().catch(() => ({ ok: false, error: 'Invalid response' }));
     if (!r.ok) {
-      const err = new Error(data.error || 'Request failed');
+      const msg = (r.status === 404 && data.error === 'API endpoint not found.' && url.startsWith('/api/auth/'))
+        ? 'Please restart "node server.js" to activate the latest login endpoints.'
+        : (data.error || 'Request failed');
+      const err = new Error(msg);
       if (data.notRegistered) err.notRegistered = true;
       if (data.prefill) err.prefill = data.prefill;
       throw err;

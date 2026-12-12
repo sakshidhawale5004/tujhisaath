@@ -636,13 +636,20 @@
 
     // Pre-fill URL query parameters (e.g. from OTP unregistered handoff or Continue with Google)
     const qs = new URLSearchParams(window.location.search);
-    if (qs.get('email')) {
+    const qsEmail = (qs.get('email') || '').trim();
+    const qsName = (qs.get('name') || '').trim();
+    if (qsEmail) {
       const el = form.querySelector('input[name="email"]');
-      if (el) el.value = qs.get('email');
+      if (el) el.value = qsEmail;
+      const userEl = form.querySelector('input[name="username"]');
+      if (userEl && !userEl.value) {
+        const cleanPrefix = qsEmail.split('@')[0].replace(/[^A-Za-z0-9_]/g, '_').replace(/^_+|_+$/g, '');
+        if (cleanPrefix.length >= 4) userEl.value = cleanPrefix.slice(0, 20);
+      }
     }
-    if (qs.get('name')) {
+    if (qsName) {
       const el = form.querySelector('input[name="full_name"]');
-      if (el) el.value = qs.get('name');
+      if (el) el.value = qsName;
     }
     if (qs.get('mobile')) {
       const el = form.querySelector('input[name="mobile"]');
@@ -653,6 +660,12 @@
       if (el) el.value = qs.get('cc');
     }
     if (qs.get('via') === 'google') {
+      const gcBanner = document.getElementById('googleConnectedBanner');
+      const gcIdent = document.getElementById('gcBannerIdentity');
+      if (gcBanner && gcIdent && qsEmail) {
+        gcIdent.textContent = qsName ? `${qsName} (${qsEmail})` : qsEmail;
+        gcBanner.classList.remove('d-none');
+      }
       showToast('Google email verified — complete your matrimonial profile below.');
     }
 
@@ -971,7 +984,6 @@
       <!-- VIEW 1: Mobile OTP (Primary) -->
       <div data-auth-pane="mobile">
         <form data-mobile-otp-form novalidate>
-          <div class="hp-field" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
           <div class="auth-phone-row mb-3">
             <select name="countryCode" class="form-select auth-cc-select" aria-label="Country code">
               <option value="+91" selected>+91</option>
@@ -1018,7 +1030,6 @@
       <div data-auth-pane="email" class="d-none">
         <button type="button" class="auth-link-btn p-0 mb-3" data-switch-view="mobile"><i class="bi bi-arrow-left me-1"></i>Back to Mobile OTP</button>
         <form data-email-otp-form novalidate>
-          <div class="hp-field" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
           <div class="mb-3">
             <label class="form-label">Email Address</label>
             <input name="email" type="email" class="form-control" placeholder="you@example.com" required autocomplete="email">
@@ -1040,7 +1051,6 @@
           <span>Sign in with your Google email, or continue directly into registration with your email pre-filled.</span>
         </div>
         <form data-google-form novalidate>
-          <div class="hp-field" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
           <div class="mb-3">
             <label class="form-label">Google Email *</label>
             <input name="email" type="email" class="form-control" placeholder="name@gmail.com" required autocomplete="email">
@@ -1050,7 +1060,8 @@
             <label class="form-label">Full Name (optional)</label>
             <input name="name" type="text" class="form-control" placeholder="Your full name">
           </div>
-          <button type="submit" class="btn btn-ts w-100">${GOOGLE_SVG} <span class="ms-2">Continue with Google</span></button>
+          <button type="submit" class="btn btn-ts w-100" data-google-submit-btn>${GOOGLE_SVG} <span class="ms-2">Continue with Google</span></button>
+          <div class="mt-2 d-none" data-google-status></div>
         </form>
       </div>
 
@@ -1063,7 +1074,6 @@
             <input type="radio" name="role" id="${uid}_rA" value="admin"><label for="${uid}_rA"><i class="bi bi-shield-lock me-1"></i>Super Admin</label>
           </div>
           <div class="alert alert-warning small py-2 d-none" data-role-note><i class="bi bi-shield-exclamation me-1"></i>Restricted Super Admin portal. Role verified securely.</div>
-          <div class="hp-field" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
           <div class="mb-3"><label class="form-label">Email or username</label><input name="login" class="form-control" required autocomplete="username"><div class="invalid-feedback">Please enter your email or username.</div></div>
           <div class="mb-2"><label class="form-label">Password</label><div class="position-relative"><input name="password" type="password" class="form-control" required autocomplete="current-password"><button type="button" class="pw-toggle" aria-label="Show password"><i class="bi bi-eye"></i></button></div><div class="invalid-feedback">Password is required.</div></div>
           <div class="d-flex justify-content-between align-items-center mb-3 small">
@@ -1096,6 +1106,10 @@
     const panes = [...mountEl.querySelectorAll('[data-auth-pane]')];
     const titleEl = mountEl.querySelector('[data-auth-title]');
     const subEl = mountEl.querySelector('[data-auth-sub]');
+    const googleForm = mountEl.querySelector('[data-google-form]');
+    const googleBtn = googleForm.querySelector('[data-google-submit-btn]');
+    const googleStatus = googleForm.querySelector('[data-google-status]');
+    const defaultGoogleBtnHtml = googleBtn ? googleBtn.innerHTML : '';
     let lastOtpPayload = null;
     let challengeToken = '';
 
@@ -1113,6 +1127,11 @@
       } else if (viewName === 'google') {
         titleEl.textContent = 'Continue with Google';
         subEl.textContent = 'Quick sign-in with your Google email';
+        if (googleStatus) googleStatus.classList.add('d-none');
+        if (googleBtn) {
+          googleBtn.disabled = false;
+          googleBtn.innerHTML = defaultGoogleBtnHtml;
+        }
       } else if (viewName === 'password') {
         const isAdmin = mountEl.querySelector(`#${uid}_rA`)?.checked;
         titleEl.textContent = isAdmin ? 'Super Admin Login' : 'Member Login';
@@ -1172,7 +1191,6 @@
 
     mobForm.addEventListener('submit', async e => {
       e.preventDefault();
-      if (mobForm.querySelector('.hp-field input')?.value) return;
       const digits = mobInput.value.replace(/\D/g, '');
       if (digits.length < 7) {
         showToast('Please enter a valid mobile number.', true);
@@ -1205,7 +1223,6 @@
     const emailUnreg = emailOtpForm.querySelector('[data-unreg-box="email"]');
     emailOtpForm.addEventListener('submit', async e => {
       e.preventDefault();
-      if (emailOtpForm.querySelector('.hp-field input')?.value) return;
       if (!emailOtpForm.checkValidity()) { emailOtpForm.classList.add('was-validated'); return; }
       const email = emailOtpForm.querySelector('input[name="email"]').value.trim();
       try {
@@ -1258,26 +1275,48 @@
     });
 
     // Google Continue form
-    const googleForm = mountEl.querySelector('[data-google-form]');
     googleForm.addEventListener('submit', async e => {
       e.preventDefault();
-      if (googleForm.querySelector('.hp-field input')?.value) return;
-      if (!googleForm.checkValidity()) { googleForm.classList.add('was-validated'); return; }
+      googleStatus?.classList.add('d-none');
+      if (!googleForm.checkValidity()) {
+        googleForm.classList.add('was-validated');
+        return;
+      }
       const fd = new FormData(googleForm);
       const email = String(fd.get('email') || '').trim();
       const name = String(fd.get('name') || '').trim();
+      if (googleBtn) {
+        googleBtn.disabled = true;
+        googleBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Connecting Google account...';
+      }
       try {
         const res = await window.TS_API.googleAuth({ email, name });
         if (res.registered && res.user) {
+          if (googleStatus) {
+            googleStatus.innerHTML = `<div class="alert alert-success small py-2 mb-0"><i class="bi bi-check-circle-fill me-1"></i>Signed in as <strong>${esc(email)}</strong>. Opening your dashboard...</div>`;
+            googleStatus.classList.remove('d-none');
+          }
           showToast('Signed in with Google! Redirecting...');
-          setTimeout(() => { window.location.href = 'dashboard.html'; }, 450);
+          setTimeout(() => { window.location.href = 'dashboard.html'; }, 350);
         } else {
-          showToast('Email verified! Complete your profile setup.');
+          if (googleStatus) {
+            googleStatus.innerHTML = `<div class="alert alert-info small py-2 mb-0"><i class="bi bi-person-plus-fill me-1"></i>Google email verified (<strong>${esc(email)}</strong>). Opening quick profile setup...</div>`;
+            googleStatus.classList.remove('d-none');
+          }
+          showToast('Google email verified! Complete your profile setup.');
           const qs = new URLSearchParams({ email, name, via: 'google' }).toString();
-          setTimeout(() => { window.location.href = 'register.html?' + qs; }, 450);
+          setTimeout(() => { window.location.href = 'register.html?' + qs; }, 400);
         }
       } catch (err) {
+        if (googleStatus) {
+          googleStatus.innerHTML = `<div class="alert alert-danger small py-2 mb-0"><i class="bi bi-exclamation-triangle-fill me-1"></i>${esc(err.message || 'Google sign-in failed.')}</div>`;
+          googleStatus.classList.remove('d-none');
+        }
         showToast(err.message || 'Google sign-in failed.', true);
+        if (googleBtn) {
+          googleBtn.disabled = false;
+          googleBtn.innerHTML = defaultGoogleBtnHtml;
+        }
       }
     });
 
@@ -1292,8 +1331,6 @@
 
     pwForm.addEventListener('submit', async e => {
       e.preventDefault();
-      const hp = pwForm.querySelector('.hp-field input');
-      if (hp && hp.value) return;
       if (!pwForm.checkValidity()) { pwForm.classList.add('was-validated'); return; }
       const fd = new FormData(pwForm);
       try {
@@ -1423,7 +1460,7 @@
         modalEl.tabIndex = -1;
         modalEl.setAttribute('aria-hidden', 'true');
         modalEl.innerHTML =
-          '<div class="modal-dialog modal-dialog-centered" style="max-width:440px">' +
+          '<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width:440px">' +
           '  <div class="modal-content">' +
           '    <div class="welcome-auth-card" id="tsLoginModalMount"></div>' +
           '  </div>' +
