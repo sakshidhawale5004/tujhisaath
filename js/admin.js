@@ -334,7 +334,7 @@
     tbody.innerHTML = rows.map(r => `
       <tr>
         <td><strong>${esc(r.name)}</strong><br><small class="text-muted">${esc(r.email)} · ${esc(r.phone)}</small></td>
-        <td><span class="badge rounded-pill ${r.plan === 'Assisted' ? 'text-bg-danger' : 'text-bg-warning text-dark'}">${esc(r.plan)}</span><br><small class="text-muted">${new Date(r.createdAt).toLocaleDateString()}</small></td>
+        <td><span class="badge rounded-pill ${r.plan === 'Assisted' ? 'text-bg-danger' : 'text-bg-warning text-dark'}">${esc(r.plan)}${r.amount ? ' · ' + esc(r.amount) : ''}</span><br><small class="text-muted">${new Date(r.createdAt).toLocaleDateString()}${r.paymentId ? ' · ' + esc(r.paymentId) : ''}</small></td>
         <td style="max-width:260px"><strong>${esc(r.preferredContact || 'WhatsApp')}</strong><br><span class="text-muted">${esc(r.message || '')}</span></td>
         <td><span class="status-pill status-${esc(r.status)}">${esc(r.status)}</span></td>
         <td>

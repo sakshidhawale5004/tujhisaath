@@ -266,8 +266,8 @@
 
   function openPlanRequestModal(planName = 'Premium') {
     const plans = Array.isArray(cachedPublicSettings.plans) ? cachedPublicSettings.plans : [
-      { id: 'premium', name: 'Premium', validity: '6 Months (Subject to final plan)', features: ['Everything in Basic plan', 'Unlock verified contact details', 'Unlimited Express Interest & messaging', 'Priority spotlight placement'] },
-      { id: 'assisted', name: 'Assisted', validity: '12 Months (Personal RM)', features: ['Everything in Premium plan', 'Dedicated relationship manager', 'Hand-curated family matches', 'Personal meeting & call coordination'] }
+      { id: 'premium', name: 'Premium', badge: 'POPULAR', price: '₹1,999', validity: '6 Months', features: ['Everything in Basic plan', 'Unlock verified contact details', 'Unlimited Express Interest & messaging', 'Priority spotlight placement'] },
+      { id: 'assisted', name: 'Assisted', badge: 'CONCIERGE', price: '₹7,999', validity: '12 Months (Personal RM)', features: ['Everything in Premium plan', 'Dedicated relationship manager', 'Hand-curated family matches', 'Personal meeting & call coordination'] }
     ];
     let modalEl = document.getElementById('tsPlanRequestModal');
     if (!modalEl) {
@@ -282,27 +282,44 @@
             <div class="p-4 text-white" style="background:linear-gradient(135deg,#6E2234,#340B15);">
               <div class="d-flex justify-content-between align-items-start gap-2">
                 <div>
-                  <span class="badge bg-warning text-dark rounded-pill mb-2" id="pmBadge">MEMBERSHIP REQUEST</span>
-                  <h4 class="text-white mb-1" id="pmTitle">Upgrade Membership</h4>
-                  <div class="small text-white-50" id="pmValidity"></div>
+                  <span class="badge bg-warning text-dark rounded-pill mb-2" id="pmBadge">MEMBERSHIP PLAN</span>
+                  <div class="d-flex align-items-baseline gap-2 flex-wrap">
+                    <h4 class="text-white mb-0" id="pmTitle">Premium Plan</h4>
+                    <span class="fs-4 fw-bold text-warning" id="pmPrice">₹1,999</span>
+                  </div>
+                  <div class="small text-white-50 mt-1" id="pmValidity">6 Months</div>
                 </div>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
               </div>
             </div>
             <div class="modal-body p-4">
               <ul class="list-unstyled small mb-3 bg-light p-3 rounded-3" id="pmFeatures"></ul>
+
+              <div class="seg mb-3" id="pmModeSwitch">
+                <input type="radio" name="pmMode" id="pmModePay" value="checkout" checked><label for="pmModePay"><i class="bi bi-credit-card me-1"></i>Pay &amp; Activate</label>
+                <input type="radio" name="pmMode" id="pmModeReq" value="request"><label for="pmModeReq"><i class="bi bi-telephone me-1"></i>Request Callback</label>
+              </div>
+
               <form id="pmRequestForm" novalidate>
                 <div class="row g-3">
                   <div class="col-md-6">
                     <label class="form-label small">Selected Plan *</label>
                     <select name="plan" class="form-select" required>
-                      <option value="Premium">Premium (6 Months)</option>
-                      <option value="Assisted">Assisted Concierge (12 Months)</option>
+                      <option value="Premium">Premium — ₹1,999 (6 Months)</option>
+                      <option value="Assisted">Assisted — ₹7,999 (12 Months)</option>
                     </select>
                   </div>
-                  <div class="col-md-6">
+                  <div class="col-md-6" id="pmPayMethodCol">
+                    <label class="form-label small">Payment Method *</label>
+                    <select name="paymentMethod" class="form-select">
+                      <option value="UPI">UPI (GPay / PhonePe / Paytm)</option>
+                      <option value="Card">Debit / Credit Card</option>
+                      <option value="NetBanking">NetBanking</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6 d-none" id="pmContactMethodCol">
                     <label class="form-label small">Preferred Contact *</label>
-                    <select name="preferredContact" class="form-select" required>
+                    <select name="preferredContact" class="form-select">
                       <option value="WhatsApp">WhatsApp</option>
                       <option value="Phone Call">Phone Call</option>
                       <option value="Email">Email</option>
@@ -324,14 +341,21 @@
                     <input name="email" type="email" class="form-control" required>
                     <div class="invalid-feedback">Valid email required.</div>
                   </div>
-                  <div class="col-12">
+                  <div class="col-12 d-none" id="pmNotesWrap">
                     <label class="form-label small">Requirements / Notes</label>
                     <textarea name="message" rows="2" class="form-control" placeholder="Preferred callback time or family preferences..."></textarea>
                   </div>
                 </div>
+
+                <div class="p-3 rounded-3 border bg-light small mt-3" id="pmOrderSummary">
+                  <div class="d-flex justify-content-between mb-1"><span>Plan Total</span><strong id="pmSummaryPrice">₹1,999</strong></div>
+                  <div class="d-flex justify-content-between text-muted"><span>Validity</span><span id="pmSummaryValidity">6 Months</span></div>
+                  <div class="text-muted mt-2" style="font-size:0.75rem;"><i class="bi bi-info-circle me-1"></i>Preview Checkout: simulates payment &amp; activates plan without live billing.</div>
+                </div>
+
                 <div class="mt-3 d-none" id="pmStatusBox"></div>
                 <div class="d-grid gap-2 mt-3" id="pmActionsBox">
-                  <button type="submit" class="btn btn-ts" id="pmSubmitBtn"><i class="bi bi-stars me-1"></i>Submit Membership Request</button>
+                  <button type="submit" class="btn btn-ts" id="pmSubmitBtn"><i class="bi bi-lock-fill me-1"></i>Pay &amp; Activate Plan</button>
                   <a href="#" target="_blank" rel="noopener" class="btn btn-outline-success btn-sm" id="pmWaLink"><i class="bi bi-whatsapp me-1"></i>Chat Directly on WhatsApp</a>
                 </div>
               </form>
@@ -341,20 +365,38 @@
       document.body.appendChild(modalEl);
 
       const pmForm = modalEl.querySelector('#pmRequestForm');
+      const getSelectedMode = () => (modalEl.querySelector('#pmModeReq')?.checked ? 'request' : 'checkout');
       const syncPlanPreview = (selectedName) => {
         const chosen = plans.find(x => String(x.name).toLowerCase() === String(selectedName).toLowerCase()) || plans[1] || plans[0];
+        const priceTxt = chosen.price || (chosen.name === 'Assisted' ? '₹7,999' : '₹1,999');
+        const valTxt = chosen.validity || (chosen.name === 'Assisted' ? '12 Months (Personal RM)' : '6 Months');
         modalEl.querySelector('#pmTitle').textContent = `${chosen.name} Plan`;
+        modalEl.querySelector('#pmPrice').textContent = priceTxt;
         modalEl.querySelector('#pmBadge').textContent = chosen.badge || 'MEMBERSHIP PLAN';
-        modalEl.querySelector('#pmValidity').textContent = chosen.validity || '';
+        modalEl.querySelector('#pmValidity').textContent = valTxt;
+        modalEl.querySelector('#pmSummaryPrice').textContent = priceTxt;
+        modalEl.querySelector('#pmSummaryValidity').textContent = valTxt;
         modalEl.querySelector('#pmFeatures').innerHTML = (chosen.features || [])
           .map(f => `<li class="mb-1"><i class="bi bi-check-circle-fill text-success me-2"></i>${esc(f)}</li>`)
           .join('');
+        const isCheckout = getSelectedMode() === 'checkout';
+        modalEl.querySelector('#pmPayMethodCol').classList.toggle('d-none', !isCheckout);
+        modalEl.querySelector('#pmOrderSummary').classList.toggle('d-none', !isCheckout);
+        modalEl.querySelector('#pmContactMethodCol').classList.toggle('d-none', isCheckout);
+        modalEl.querySelector('#pmNotesWrap').classList.toggle('d-none', isCheckout);
+        const subBtn = modalEl.querySelector('#pmSubmitBtn');
+        subBtn.innerHTML = isCheckout
+          ? `<i class="bi bi-lock-fill me-1"></i>Pay ${esc(priceTxt)} &amp; Activate ${esc(chosen.name)}`
+          : `<i class="bi bi-telephone-outbound me-1"></i>Submit ${esc(chosen.name)} Callback Request`;
         const waDigits = String(cachedPublicSettings.whatsapp || DEFAULT_WA).replace(/[^0-9]/g, '') || DEFAULT_WA;
-        const waText = `Namaste Tujhi Saath, I would like to activate or enquire about the ${chosen.name} matrimonial membership plan.`;
+        const waText = `Namaste Tujhi Saath, I would like to activate the ${chosen.name} plan (${priceTxt}).`;
         modalEl.querySelector('#pmWaLink').href = `https://wa.me/${waDigits}?text=${encodeURIComponent(waText)}`;
       };
 
       pmForm.querySelector('select[name="plan"]').addEventListener('change', e => syncPlanPreview(e.target.value));
+      modalEl.querySelectorAll('input[name="pmMode"]').forEach(r => r.addEventListener('change', () => {
+        syncPlanPreview(pmForm.querySelector('select[name="plan"]').value);
+      }));
       pmForm._syncPlanPreview = syncPlanPreview;
 
       pmForm.addEventListener('submit', async e => {
@@ -362,18 +404,31 @@
         if (!pmForm.checkValidity()) { pmForm.classList.add('was-validated'); return; }
         const btn = modalEl.querySelector('#pmSubmitBtn');
         const statusBox = modalEl.querySelector('#pmStatusBox');
+        const mode = getSelectedMode();
         btn.disabled = true;
         try {
           const payload = Object.fromEntries(new FormData(pmForm).entries());
-          await window.TS_API.submitMembershipRequest(payload);
-          showToast(`${payload.plan} plan request submitted! Our coordinator will reach out shortly.`);
-          if (statusBox) {
-            statusBox.classList.remove('d-none');
-            statusBox.innerHTML =
-              `<div class="alert alert-success small py-2 mb-0">` +
-              `<strong>Request Logged!</strong> Our Mumbai team has received your <strong>${esc(payload.plan)}</strong> request via <strong>${esc(payload.preferredContact)}</strong>. ` +
-              `${cachedSessionUser ? 'Once Super Admin approves it, your account unlocks immediately.' : '<a href="register.html" class="fw-semibold">Create your profile</a> to track activation.'}` +
-              `</div>`;
+          if (mode === 'checkout') {
+            const res = await window.TS_API.checkoutMembership(payload);
+            showToast(res.activated
+              ? `${payload.plan} plan activated! Reference: ${res.paymentId}`
+              : `Payment ref ${res.paymentId} recorded! Sign in or register to activate.`);
+            if (statusBox) {
+              statusBox.classList.remove('d-none');
+              statusBox.innerHTML = res.activated
+                ? `<div class="alert alert-success small py-2 mb-0"><strong>${esc(payload.plan)} Activated (${esc(res.amount)})!</strong> Payment Ref: <code>${esc(res.paymentId)}</code>. <a href="dashboard.html" class="fw-semibold">Open Member Dashboard</a> to view unlocked contacts &amp; messaging.</div>`
+                : `<div class="alert alert-info small py-2 mb-0"><strong>Checkout Recorded (${esc(res.amount)})!</strong> Ref: <code>${esc(res.paymentId)}</code>. <a href="register.html?email=${encodeURIComponent(payload.email)}&name=${encodeURIComponent(payload.name)}&mobile=${encodeURIComponent(payload.phone)}" class="fw-semibold">Register</a> or <a href="login.html" class="fw-semibold">Login</a> so Super Admin can link &amp; activate your plan.</div>`;
+            }
+          } else {
+            await window.TS_API.submitMembershipRequest(payload);
+            showToast(`${payload.plan} plan request submitted! Our coordinator will reach out shortly.`);
+            if (statusBox) {
+              statusBox.classList.remove('d-none');
+              statusBox.innerHTML =
+                `<div class="alert alert-success small py-2 mb-0">` +
+                `<strong>Request Logged!</strong> Our Mumbai team has received your <strong>${esc(payload.plan)}</strong> request via <strong>${esc(payload.preferredContact)}</strong>.` +
+                `</div>`;
+            }
           }
           try {
             const me = await window.TS_API.getMe();
@@ -381,10 +436,13 @@
               cachedSessionUser = me.user;
               cachedMembership = me.membership || null;
               if (Array.isArray(cachedPublicSettings.plans)) renderPlans(cachedPublicSettings.plans);
+              if (window.location.pathname.toLowerCase().includes('dashboard.html')) {
+                setTimeout(() => window.location.reload(), 650);
+              }
             }
           } catch (err) {}
         } catch (err) {
-          showToast(err.message || 'Unable to submit request.', true);
+          showToast(err.message || 'Unable to process request.', true);
         } finally {
           btn.disabled = false;
         }

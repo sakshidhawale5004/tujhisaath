@@ -180,6 +180,22 @@
         }
         if (!Array.isArray(parsed.messages)) { parsed.messages = []; changed = true; }
         if (!Array.isArray(parsed.membershipRequests)) { parsed.membershipRequests = []; changed = true; }
+        if (parsed && parsed.settings && Array.isArray(parsed.settings.plans)) {
+          for (const pl of parsed.settings.plans) {
+            if (pl.id === 'premium' && (!pl.price || /pricing on request/i.test(pl.price))) {
+              pl.price = '₹1,999';
+              pl.validity = '6 Months';
+              if (!pl.cta || pl.cta === 'Enquire Now') pl.cta = 'Choose Premium';
+              changed = true;
+            }
+            if (pl.id === 'assisted' && (!pl.price || /pricing on request/i.test(pl.price))) {
+              pl.price = '₹7,999';
+              pl.validity = '12 Months (Personal RM)';
+              if (!pl.cta || pl.cta === 'Talk to Our Team') pl.cta = 'Choose Assisted';
+              changed = true;
+            }
+          }
+        }
         if (changed) saveLocalDb(parsed);
         return parsed;
       } catch (e) {}
@@ -219,8 +235,8 @@
         requireAdminApproval: true,
         plans: [
           { id: 'basic', name: 'Basic', badge: '', price: 'Free', validity: 'Unlimited', features: ['Create & manage detailed profile', 'Upload up to 5 gallery photos', 'ID verification badge upon approval', 'Browse verified match previews'], cta: 'Register Free' },
-          { id: 'premium', name: 'Premium', badge: 'POPULAR', price: 'Pricing on request', validity: '6 Months (Subject to final plan)', features: ['Everything in Basic plan', 'Unlock verified contact details', 'Unlimited Express Interest & messaging', 'Priority spotlight placement'], cta: 'Enquire Now' },
-          { id: 'assisted', name: 'Assisted', badge: 'CONCIERGE', price: 'Pricing on request', validity: '12 Months (Personal RM)', features: ['Everything in Premium plan', 'Dedicated relationship manager', 'Hand-curated family matches', 'Personal meeting & call coordination'], cta: 'Talk to Our Team' }
+          { id: 'premium', name: 'Premium', badge: 'POPULAR', price: '₹1,999', validity: '6 Months', features: ['Everything in Basic plan', 'Unlock verified contact details', 'Unlimited Express Interest & messaging', 'Priority spotlight placement'], cta: 'Choose Premium' },
+          { id: 'assisted', name: 'Assisted', badge: 'CONCIERGE', price: '₹7,999', validity: '12 Months (Personal RM)', features: ['Everything in Premium plan', 'Dedicated relationship manager', 'Hand-curated family matches', 'Personal meeting & call coordination'], cta: 'Choose Assisted' }
         ]
       },
       activityLog: [
@@ -804,6 +820,59 @@
       db.activityLog.unshift({ id: 'act_' + Date.now(), text: `${name} requested ${plan} membership (${preferredContact}).`, time: now });
       saveLocalDb(db);
       return { ok: true, request: reqItem };
+    },
+
+    async checkoutMembership(payload) {
+      if (await detectMode() === 'server') return apiReq('POST', '/api/membership/checkout', payload);
+      const db = await ensureLocalDb();
+      const uid = getLocalSessionUid();
+      const me = uid ? db.users.find(x => x.id === uid) : null;
+      const plan = payload.plan === 'Assisted' ? 'Assisted' : 'Premium';
+      const paymentMethod = String(payload.paymentMethod || 'UPI').trim();
+      const planObj = (db.settings.plans || []).find(p => String(p.name).toLowerCase() === plan.toLowerCase());
+      const amountLabel = (planObj && planObj.price) || (plan === 'Assisted' ? '₹7,999' : '₹1,999');
+      const name = String(payload.name || (me && me.profile?.full_name) || '').trim();
+      const phone = String(payload.phone || (me && me.mobile) || '').trim();
+      const email = String(payload.email || (me && me.email) || '').trim();
+      if (!name || !phone || !email) throw new Error('Name, mobile number, and email are required to complete checkout.');
+      const now = new Date().toISOString();
+      const paymentId = 'pay_demo_' + Math.random().toString(36).slice(2, 10);
+      const canActivateNow = Boolean(me && me.role === 'user');
+      const reqItem = {
+        id: 'mreq_' + Date.now(),
+        userId: me ? me.id : null,
+        username: me ? me.username : '',
+        plan,
+        amount: amountLabel,
+        paymentId,
+        paymentMethod,
+        paymentMode: 'demo',
+        name, phone, email,
+        preferredContact: paymentMethod,
+        message: `Demo Checkout (${paymentMethod} · ${amountLabel}) — Ref: ${paymentId}`,
+        status: canActivateNow ? 'approved' : 'pending',
+        adminNotes: canActivateNow ? `Instant Demo Payment ${paymentId}` : `Pre-registration payment ${paymentId}`,
+        createdAt: now
+      };
+      db.membershipRequests.unshift(reqItem);
+      if (canActivateNow) {
+        me.membershipPlan = plan;
+        const months = plan === 'Assisted' ? 12 : 6;
+        const expDate = new Date();
+        expDate.setMonth(expDate.getMonth() + months);
+        me.membershipExpiresAt = expDate.toISOString();
+        if (plan === 'Assisted') me.relationshipManager = me.relationshipManager || 'Anjali Deshmukh · Andheri West, Mumbai Desk';
+        me.updatedAt = now;
+      } else {
+        db.inquiries.unshift({
+          id: 'inq_' + Date.now(), name, phone, email,
+          subject: `Membership Checkout (${plan} · ${amountLabel})`,
+          message: reqItem.message, status: 'new', adminNotes: `Linked ${reqItem.id}`, emailNotificationQueued: true, createdAt: now
+        });
+      }
+      db.activityLog.unshift({ id: 'act_' + Date.now(), text: `${name} completed ${plan} checkout (${amountLabel} via ${paymentMethod}).`, time: now });
+      saveLocalDb(db);
+      return { ok: true, activated: canActivateNow, paymentId, amount: amountLabel, request: reqItem, user: canActivateNow ? me : null };
     },
 
     async submitInquiry(payload) {

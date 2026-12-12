@@ -196,21 +196,21 @@ function createInitialDb() {
           id: 'premium',
           name: 'Premium',
           badge: 'POPULAR',
-          price: 'Pricing on request',
-          validity: '6 Months (Subject to final plan)',
+          price: '₹1,999',
+          validity: '6 Months',
           features: [
             'Everything in Basic plan',
             'Unlock verified contact details',
             'Unlimited Express Interest & messaging',
             'Priority spotlight placement'
           ],
-          cta: 'Enquire Now'
+          cta: 'Choose Premium'
         },
         {
           id: 'assisted',
           name: 'Assisted',
           badge: 'CONCIERGE',
-          price: 'Pricing on request',
+          price: '₹7,999',
           validity: '12 Months (Personal RM)',
           features: [
             'Everything in Premium plan',
@@ -218,7 +218,7 @@ function createInitialDb() {
             'Hand-curated family matches',
             'Personal meeting & call coordination'
           ],
-          cta: 'Talk to Our Team'
+          cta: 'Choose Assisted'
         }
       ]
     },
@@ -318,6 +318,24 @@ function loadDb() {
 
   if (!Array.isArray(db.messages)) { db.messages = []; migrated = true; }
   if (!Array.isArray(db.membershipRequests)) { db.membershipRequests = []; migrated = true; }
+
+  // Migrate legacy "Pricing on request" placeholders to transparent plan pricing
+  if (db.settings && Array.isArray(db.settings.plans)) {
+    for (const pl of db.settings.plans) {
+      if (pl.id === 'premium' && (!pl.price || /pricing on request/i.test(pl.price))) {
+        pl.price = '₹1,999';
+        pl.validity = '6 Months';
+        if (!pl.cta || pl.cta === 'Enquire Now') pl.cta = 'Choose Premium';
+        migrated = true;
+      }
+      if (pl.id === 'assisted' && (!pl.price || /pricing on request/i.test(pl.price))) {
+        pl.price = '₹7,999';
+        pl.validity = '12 Months (Personal RM)';
+        if (!pl.cta || pl.cta === 'Talk to Our Team') pl.cta = 'Choose Assisted';
+        migrated = true;
+      }
+    }
+  }
 
   if (migrated) saveDb(db);
   return db;
@@ -1114,6 +1132,81 @@ const server = http.createServer(async (req, res) => {
         });
         saveDb(db);
         return sendJson(res, 201, { ok: true, request: reqItem });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/membership/checkout') {
+        const body = await readJsonBody(req);
+        const sessionUser = getSessionUser(req, db);
+        const plan = body.plan === 'Assisted' ? 'Assisted' : 'Premium';
+        const paymentMethod = String(body.paymentMethod || 'UPI').trim();
+        const planObj = (db.settings.plans || []).find(p => String(p.name).toLowerCase() === plan.toLowerCase());
+        const amountLabel = (planObj && planObj.price) || (plan === 'Assisted' ? '₹7,999' : '₹1,999');
+        const name = String(body.name || (sessionUser && sessionUser.profile?.full_name) || '').trim();
+        const phone = String(body.phone || (sessionUser && sessionUser.mobile) || '').trim();
+        const email = String(body.email || (sessionUser && sessionUser.email) || '').trim();
+        if (!name || !phone || !email) {
+          return sendJson(res, 400, { ok: false, error: 'Name, mobile number, and email are required to complete checkout.' });
+        }
+        const now = new Date().toISOString();
+        const paymentId = 'pay_demo_' + crypto.randomBytes(4).toString('hex');
+        const canActivateNow = Boolean(sessionUser && sessionUser.role === 'user');
+        const reqItem = {
+          id: 'mreq_' + crypto.randomBytes(5).toString('hex'),
+          userId: sessionUser ? sessionUser.id : null,
+          username: sessionUser ? sessionUser.username : '',
+          plan,
+          amount: amountLabel,
+          paymentId,
+          paymentMethod,
+          paymentMode: 'demo',
+          name,
+          phone,
+          email,
+          preferredContact: paymentMethod,
+          message: `Demo Checkout (${paymentMethod} · ${amountLabel}) — Ref: ${paymentId}`,
+          status: canActivateNow ? 'approved' : 'pending',
+          adminNotes: canActivateNow ? `Instant Demo Payment ${paymentId}` : `Pre-registration payment ${paymentId}`,
+          createdAt: now
+        };
+        db.membershipRequests.unshift(reqItem);
+
+        if (canActivateNow) {
+          sessionUser.membershipPlan = plan;
+          const months = plan === 'Assisted' ? 12 : 6;
+          const expDate = new Date();
+          expDate.setMonth(expDate.getMonth() + months);
+          sessionUser.membershipExpiresAt = expDate.toISOString();
+          if (plan === 'Assisted') {
+            sessionUser.relationshipManager = sessionUser.relationshipManager || 'Anjali Deshmukh · Andheri West, Mumbai Desk';
+          }
+          sessionUser.updatedAt = now;
+        } else {
+          db.inquiries.unshift({
+            id: 'inq_' + crypto.randomBytes(5).toString('hex'),
+            name, phone, email,
+            subject: `Membership Checkout (${plan} · ${amountLabel})`,
+            message: reqItem.message,
+            status: 'new',
+            adminNotes: `Linked ${reqItem.id}`,
+            emailNotificationQueued: true,
+            createdAt: now
+          });
+        }
+
+        db.activityLog.unshift({
+          id: 'act_' + Date.now(),
+          text: `${name} completed ${plan} checkout (${amountLabel} via ${paymentMethod}) — ${canActivateNow ? 'Activated' : 'Awaiting registration'}.`,
+          time: now
+        });
+        saveDb(db);
+        return sendJson(res, 201, {
+          ok: true,
+          activated: canActivateNow,
+          paymentId,
+          amount: amountLabel,
+          request: reqItem,
+          user: canActivateNow ? sanitizePrivateUser(sessionUser, false) : null
+        });
       }
 
       if (req.method === 'POST' && pathname === '/api/inquiries') {
