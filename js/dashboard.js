@@ -8,6 +8,14 @@
   let currentUser = null;
   let pendingPhotoData = '';
 
+  function getTargetMatchGender(user) {
+    if (!user || user.role !== 'user') return '';
+    const pf = String((user.profile && user.profile.profile_for) || '').trim().toLowerCase();
+    if (pf === 'groom' || pf === 'male') return 'bride';
+    if (pf === 'bride' || pf === 'female') return 'groom';
+    return '';
+  }
+
   document.addEventListener('DOMContentLoaded', async () => {
     await refreshDashboard();
     initTabs();
@@ -34,7 +42,14 @@
       renderHeader(meRes);
       renderInterests(meRes.interests || { sent: [], received: [] });
       hydrateProfileForm(currentUser);
-      await loadMatches();
+      const targetGender = getTargetMatchGender(currentUser);
+      const genderSel = document.querySelector('#dashMatchFilter select[name="gender"]');
+      if (genderSel && targetGender) {
+        genderSel.innerHTML = targetGender === 'bride'
+          ? '<option value="bride" selected>Female Profiles (Brides)</option>'
+          : '<option value="groom" selected>Male Profiles (Grooms)</option>';
+      }
+      await loadMatches(targetGender ? { gender: targetGender } : {});
     } catch (err) {
       document.getElementById('dashGate').style.display = 'block';
       document.getElementById('dashApp').style.display = 'none';
@@ -87,18 +102,23 @@
 
   async function loadMatches(filters = {}) {
     const grid = document.getElementById('dashMatchesGrid');
+    const targetGender = getTargetMatchGender(currentUser);
+    const activeFilters = { ...filters };
+    if (targetGender) activeFilters.gender = targetGender;
     try {
-      const res = await window.TS_API.getMatches(filters);
+      const res = await window.TS_API.getMatches(activeFilters);
       const list = res.matches || [];
       if (!list.length) {
         grid.innerHTML = '<div class="col-12"><div class="form-card text-center py-4 text-muted">No verified matches matched your current filter.</div></div>';
         return;
       }
-      grid.innerHTML = list.map(m => `
+      grid.innerHTML = list.map(m => {
+        const fallbackImg = m.profile_for === 'groom' ? 'assets/images/real/groom-4.jpg' : 'assets/images/real/bride-2.jpg';
+        return `
         <div class="col-md-6 col-xl-4">
           <article class="match-card">
             <div class="mc-photo">
-              <img src="${esc(m.profile_photo)}" alt="${esc(m.full_name)}">
+              <img src="${esc(m.profile_photo || fallbackImg)}" alt="${esc(m.full_name)}">
               ${m.verified ? '<span class="badge-verified"><i class="bi bi-check-circle-fill"></i> Verified</span>' : ''}
               <span class="badge-role-tag">${esc(m.roleTag)} · ${esc(m.religion)}</span>
             </div>
@@ -115,7 +135,8 @@
               </div>
             </div>
           </article>
-        </div>`).join('');
+        </div>`;
+      }).join('');
 
       grid.querySelectorAll('[data-dm-view]').forEach(b => b.addEventListener('click', () => {
         const m = list.find(x => x.id === b.dataset.dmView);

@@ -401,8 +401,17 @@ function getSessionUser(req, db) {
   return db.users.find(u => u.id === payload.uid) || null;
 }
 
+function getPreferredTargetGender(user) {
+  if (!user || user.role !== 'user') return '';
+  const pf = String((user.profile && user.profile.profile_for) || '').trim().toLowerCase();
+  if (pf === 'groom' || pf === 'male') return 'bride';
+  if (pf === 'bride' || pf === 'female') return 'groom';
+  return '';
+}
+
 function sanitizePublicProfile(u) {
   const p = u.profile || {};
+  const defaultPhoto = p.profile_for === 'groom' ? 'assets/images/real/groom-4.jpg' : 'assets/images/real/bride-2.jpg';
   return {
     id: u.id,
     roleTag: p.profile_for === 'bride' ? 'Bride' : 'Groom',
@@ -424,7 +433,7 @@ function sanitizePublicProfile(u) {
     family_type: p.family_type || 'Nuclear',
     native_place: p.native_place || '',
     about: p.about || '',
-    profile_photo: p.profile_photo || 'assets/images/real/bride-2.jpg',
+    profile_photo: p.profile_photo || defaultPhoto,
     verified: u.verificationStatus === 'verified',
     membershipPlan: u.membershipPlan || 'Basic'
   };
@@ -539,7 +548,9 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (req.method === 'GET' && pathname === '/api/public/featured-profiles') {
-        const gender = parsedUrl.searchParams.get('gender') || 'all';
+        const viewer = getSessionUser(req, db);
+        const enforcedGender = getPreferredTargetGender(viewer);
+        const gender = enforcedGender || parsedUrl.searchParams.get('gender') || 'all';
         const religion = parsedUrl.searchParams.get('religion') || '';
         const city = (parsedUrl.searchParams.get('city') || '').trim().toLowerCase();
         const marital = (parsedUrl.searchParams.get('marital_status') || '').trim().toLowerCase();
@@ -891,7 +902,8 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'GET' && pathname === '/api/matches') {
         const user = getSessionUser(req, db);
         if (!user) return sendJson(res, 401, { ok: false, error: 'Please log in to browse member matches.' });
-        const gender = parsedUrl.searchParams.get('gender') || 'all';
+        const enforcedGender = getPreferredTargetGender(user);
+        const gender = enforcedGender || parsedUrl.searchParams.get('gender') || 'all';
         const religion = parsedUrl.searchParams.get('religion') || '';
         const city = (parsedUrl.searchParams.get('city') || '').trim().toLowerCase();
         const matches = db.users

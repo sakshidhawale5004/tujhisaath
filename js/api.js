@@ -236,10 +236,19 @@
     }
   }
 
+  function getPreferredTargetGender(user) {
+    if (!user || user.role !== 'user') return '';
+    const pf = String((user.profile && user.profile.profile_for) || '').trim().toLowerCase();
+    if (pf === 'groom' || pf === 'male') return 'bride';
+    if (pf === 'bride' || pf === 'female') return 'groom';
+    return '';
+  }
+
   function sanitizePublicProfile(u) {
     const p = u.profile || {};
     const parts = String(p.full_name || 'Member').trim().split(/\s+/);
     const shortName = parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
+    const defaultPhoto = p.profile_for === 'groom' ? 'assets/images/real/groom-4.jpg' : 'assets/images/real/bride-2.jpg';
     return {
       id: u.id,
       roleTag: p.profile_for === 'bride' ? 'Bride' : 'Groom',
@@ -261,7 +270,7 @@
       family_type: p.family_type || 'Nuclear',
       native_place: p.native_place || '',
       about: p.about || '',
-      profile_photo: p.profile_photo || 'assets/images/real/bride-2.jpg',
+      profile_photo: p.profile_photo || defaultPhoto,
       verified: u.verificationStatus === 'verified',
       membershipPlan: u.membershipPlan || 'Basic'
     };
@@ -345,7 +354,9 @@
         return apiReq('GET', '/api/public/featured-profiles' + (qs ? '?' + qs : ''));
       }
       const db = await ensureLocalDb();
-      const gender = filters.gender || 'all';
+      const viewer = db.users.find(x => x.id === getLocalSessionUid()) || null;
+      const enforcedGender = getPreferredTargetGender(viewer);
+      const gender = enforcedGender || filters.gender || 'all';
       const religion = filters.religion || '';
       const marital = (filters.marital_status || '').trim().toLowerCase();
       const q = (filters.q || '').trim().toLowerCase();
@@ -618,7 +629,8 @@
       const db = await ensureLocalDb();
       const me = db.users.find(x => x.id === getLocalSessionUid());
       if (!me) throw new Error('Please log in.');
-      const gender = filters.gender || 'all';
+      const enforcedGender = getPreferredTargetGender(me);
+      const gender = enforcedGender || filters.gender || 'all';
       const religion = filters.religion || '';
       const city = String(filters.city || '').trim().toLowerCase();
       const matches = db.users

@@ -35,6 +35,14 @@
     return window.TS_API ? window.TS_API.escapeHtml(s) : String(s || '');
   }
 
+  function getTargetMatchGender(user) {
+    if (!user || user.role !== 'user') return '';
+    const pf = String((user.profile && user.profile.profile_for) || '').trim().toLowerCase();
+    if (pf === 'groom' || pf === 'male') return 'bride';
+    if (pf === 'bride' || pf === 'female') return 'groom';
+    return '';
+  }
+
   function showToast(msg, err) {
     let wrap = document.querySelector('.toast-container');
     if (!wrap) {
@@ -178,6 +186,13 @@
           const dest = me.user.role === 'super_admin' ? 'admin.html' : 'dashboard.html';
           const label = me.user.role === 'super_admin' ? 'Super Admin' : 'My Dashboard';
           ctaBox.innerHTML = `<a href="${dest}" class="btn btn-ts btn-sm"><i class="bi bi-speedometer2 me-1"></i>${label}</a>`;
+        }
+        const targetGender = getTargetMatchGender(me.user);
+        const heroGenderSel = document.querySelector('#heroSearchForm select[name="gender"]');
+        if (heroGenderSel && targetGender) {
+          heroGenderSel.innerHTML = targetGender === 'bride'
+            ? '<option value="bride" selected>Bride</option>'
+            : '<option value="groom" selected>Groom</option>';
         }
       }
     } catch (e) {}
@@ -1480,13 +1495,25 @@
     }
     if (qs.get('religion')) form.querySelector('[name="religion"]').value = qs.get('religion');
 
-    // If user is already signed in, update summary CTA to point directly into private portal
+    // If user is already signed in, update summary CTA and lock directory to opposite gender
+    let enforcedGender = '';
     try {
       const me = await window.TS_API.getMe();
-      if (me && me.user && actionsBox) {
-        const dest = me.user.role === 'super_admin' ? 'admin.html' : 'dashboard.html';
-        const label = me.user.role === 'super_admin' ? 'Open Admin Console' : 'Open Private Match Search';
-        actionsBox.innerHTML = `<a href="${dest}" class="btn btn-gold"><i class="bi bi-speedometer2 me-1"></i>${label}</a><a href="inquiry.html?plan=Assisted" class="btn btn-outline-light"><i class="bi bi-whatsapp me-1"></i>Request Assisted Shortlist</a>`;
+      if (me && me.user) {
+        enforcedGender = getTargetMatchGender(me.user);
+        if (enforcedGender) {
+          genderInput.value = enforcedGender;
+          genderPills.forEach(b => {
+            const match = b.dataset.dirGender === enforcedGender;
+            b.classList.toggle('active', match);
+            b.classList.toggle('d-none', !match);
+          });
+        }
+        if (actionsBox) {
+          const dest = me.user.role === 'super_admin' ? 'admin.html' : 'dashboard.html';
+          const label = me.user.role === 'super_admin' ? 'Open Admin Console' : 'Open Private Match Search';
+          actionsBox.innerHTML = `<a href="${dest}" class="btn btn-gold"><i class="bi bi-speedometer2 me-1"></i>${label}</a><a href="inquiry.html?plan=Assisted" class="btn btn-outline-light"><i class="bi bi-whatsapp me-1"></i>Request Assisted Shortlist</a>`;
+        }
       }
     } catch (e) {}
 
@@ -1494,7 +1521,7 @@
       const fd = new FormData(form);
       const ageParts = String(fd.get('ageRange') || '18-65').split('-');
       const filters = {
-        gender: genderInput.value || 'all',
+        gender: enforcedGender || genderInput.value || 'all',
         minAge: ageParts[0] || 18,
         maxAge: ageParts[1] || 65,
         city: fd.get('city') || '',
@@ -1519,13 +1546,15 @@
 
     function resetAll() {
       form.reset();
-      genderInput.value = 'all';
-      genderPills.forEach(b => b.classList.toggle('active', b.dataset.dirGender === 'all'));
+      const target = enforcedGender || 'all';
+      genderInput.value = target;
+      genderPills.forEach(b => b.classList.toggle('active', b.dataset.dirGender === target));
       updateSummary();
     }
 
     genderPills.forEach(btn => {
       btn.addEventListener('click', () => {
+        if (enforcedGender && btn.dataset.dirGender !== enforcedGender) return;
         genderInput.value = btn.dataset.dirGender || 'all';
         genderPills.forEach(b => b.classList.toggle('active', b === btn));
         updateSummary();
