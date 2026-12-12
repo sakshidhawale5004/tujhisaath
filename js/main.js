@@ -1328,7 +1328,8 @@
         <form data-pw-login-form novalidate>
           <div class="seg mb-3">
             <input type="radio" name="role" id="${uid}_rU" value="user" checked><label for="${uid}_rU"><i class="bi bi-person me-1"></i>Member</label>
-            <input type="radio" name="role" id="${uid}_rA" value="admin"><label for="${uid}_rA"><i class="bi bi-shield-lock me-1"></i>Super Admin</label>
+            <!-- Temporarily hidden; remove d-none to unhide the Super Admin button -->
+            <input type="radio" name="role" id="${uid}_rA" value="admin"><label for="${uid}_rA" class="d-none"><i class="bi bi-shield-lock me-1"></i>Super Admin</label>
           </div>
           <div class="alert alert-warning small py-2 d-none" data-role-note><i class="bi bi-shield-exclamation me-1"></i>Restricted Super Admin portal. Role verified securely.</div>
           <div class="mb-3"><label class="form-label">Email or username</label><input name="login" class="form-control" required autocomplete="username"><div class="invalid-feedback">Please enter your email or username.</div></div>
