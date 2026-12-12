@@ -36,6 +36,7 @@
       renderKpis();
       renderBreakdownAndActivity();
       renderUsersTable();
+      renderMembershipRequestsTable();
       renderInquiriesTable();
       renderPartnersTable();
       hydrateSettingsForm();
@@ -61,7 +62,7 @@
     const cards = [
       { label: 'Total Registrations', val: s.totalUsers, icon: 'bi-people-fill', note: `${s.brides} Brides · ${s.grooms} Grooms` },
       { label: 'Pending ID Approvals', val: s.pendingUsers, icon: 'bi-hourglass-split', note: `${s.activeUsers} Active profiles` },
-      { label: 'New Inquiries', val: s.newInquiries, icon: 'bi-envelope-exclamation', note: `${s.totalInquiries} Total inquiries` },
+      { label: 'Plan Upgrade Requests', val: s.pendingMembershipRequests || 0, icon: 'bi-stars', note: `${s.totalMembershipRequests || 0} Total · ${s.newInquiries} New inquiries` },
       { label: 'Approved Partners', val: s.approvedPartners, icon: 'bi-building-check', note: `${s.pendingPartnerships} Pending review` }
     ];
     document.getElementById('adminKpis').innerHTML = cards.map(c => `
@@ -322,6 +323,46 @@
     }));
   }
 
+  function renderMembershipRequestsTable() {
+    const rows = overview.membershipRequests || [];
+    const tbody = document.getElementById('adminMembershipsBody');
+    if (!tbody) return;
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No membership upgrade requests yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(r => `
+      <tr>
+        <td><strong>${esc(r.name)}</strong><br><small class="text-muted">${esc(r.email)} · ${esc(r.phone)}</small></td>
+        <td><span class="badge rounded-pill ${r.plan === 'Assisted' ? 'text-bg-danger' : 'text-bg-warning text-dark'}">${esc(r.plan)}</span><br><small class="text-muted">${new Date(r.createdAt).toLocaleDateString()}</small></td>
+        <td style="max-width:260px"><strong>${esc(r.preferredContact || 'WhatsApp')}</strong><br><span class="text-muted">${esc(r.message || '')}</span></td>
+        <td><span class="status-pill status-${esc(r.status)}">${esc(r.status)}</span></td>
+        <td>
+          <div class="d-flex flex-wrap gap-1">
+            ${r.status !== 'approved' ? `<button class="btn btn-sm btn-success" data-mreq-act="approved" data-id="${esc(r.id)}" title="Approve &amp; Activate Plan"><i class="bi bi-check-lg"></i> Activate</button>` : ''}
+            ${r.status === 'pending' ? `<button class="btn btn-sm btn-outline-primary" data-mreq-act="contacted" data-id="${esc(r.id)}" title="Mark Contacted"><i class="bi bi-telephone"></i></button>` : ''}
+            ${r.status !== 'rejected' ? `<button class="btn btn-sm btn-outline-warning" data-mreq-act="rejected" data-id="${esc(r.id)}" title="Reject"><i class="bi bi-x-lg"></i></button>` : ''}
+            <button class="btn btn-sm btn-outline-danger" data-mreq-del="${esc(r.id)}" title="Delete"><i class="bi bi-trash"></i></button>
+          </div>
+        </td>
+      </tr>`).join('');
+
+    tbody.querySelectorAll('[data-mreq-act]').forEach(btn => btn.addEventListener('click', async () => {
+      try {
+        await window.TS_API.adminUpdateMembershipRequest(btn.dataset.id, { status: btn.dataset.mreqAct });
+        window.tsShowToast(btn.dataset.mreqAct === 'approved' ? 'Membership plan activated for user!' : `Request marked as ${btn.dataset.mreqAct}.`);
+        await refreshOverview();
+      } catch (err) { window.tsShowToast(err.message || 'Update failed.', true); }
+    }));
+    tbody.querySelectorAll('[data-mreq-del]').forEach(btn => btn.addEventListener('click', async () => {
+      try {
+        await window.TS_API.adminDeleteMembershipRequest(btn.dataset.mreqDel);
+        window.tsShowToast('Membership request deleted.');
+        await refreshOverview();
+      } catch (err) { window.tsShowToast(err.message || 'Delete failed.', true); }
+    }));
+  }
+
   function hydrateSettingsForm() {
     const s = overview.settings || {};
     const f = document.getElementById('adminSettingsForm');
@@ -339,10 +380,16 @@
         <div class="col-md-4">
           <div class="p-3 border rounded-3 bg-light">
             <strong class="d-block mb-2">${esc(p.name)}</strong>
+            <label class="form-label small mb-1">Badge (optional)</label>
+            <input class="form-control form-control-sm mb-2" data-plan-badge="${idx}" value="${esc(p.badge || '')}">
             <label class="form-label small mb-1">Price Text</label>
             <input class="form-control form-control-sm mb-2" data-plan-price="${idx}" value="${esc(p.price)}">
             <label class="form-label small mb-1">Validity Note</label>
-            <input class="form-control form-control-sm" data-plan-val="${idx}" value="${esc(p.validity || '')}">
+            <input class="form-control form-control-sm mb-2" data-plan-val="${idx}" value="${esc(p.validity || '')}">
+            <label class="form-label small mb-1">Button Text</label>
+            <input class="form-control form-control-sm mb-2" data-plan-cta="${idx}" value="${esc(p.cta || '')}">
+            <label class="form-label small mb-1">Features (one per line)</label>
+            <textarea class="form-control form-control-sm" rows="4" data-plan-feat="${idx}">${esc((p.features || []).join('\n'))}</textarea>
           </div>
         </div>`).join('');
     }
@@ -358,10 +405,16 @@
       patch.requireAdminApproval = !!document.getElementById('reqApprovalSwitch')?.checked;
       const plans = JSON.parse(JSON.stringify(overview.settings.plans || []));
       plans.forEach((p, idx) => {
+        const bg = f.querySelector(`[data-plan-badge="${idx}"]`);
         const pr = f.querySelector(`[data-plan-price="${idx}"]`);
         const vl = f.querySelector(`[data-plan-val="${idx}"]`);
-        if (pr) p.price = pr.value;
-        if (vl) p.validity = vl.value;
+        const ct = f.querySelector(`[data-plan-cta="${idx}"]`);
+        const ft = f.querySelector(`[data-plan-feat="${idx}"]`);
+        if (bg) p.badge = bg.value.trim();
+        if (pr) p.price = pr.value.trim();
+        if (vl) p.validity = vl.value.trim();
+        if (ct) p.cta = ct.value.trim();
+        if (ft) p.features = ft.value.split('\n').map(x => x.trim()).filter(Boolean);
       });
       patch.plans = plans;
       try {

@@ -178,6 +178,8 @@
             }
           }
         }
+        if (!Array.isArray(parsed.messages)) { parsed.messages = []; changed = true; }
+        if (!Array.isArray(parsed.membershipRequests)) { parsed.membershipRequests = []; changed = true; }
         if (changed) saveLocalDb(parsed);
         return parsed;
       } catch (e) {}
@@ -194,6 +196,8 @@
         }
       ],
       interests: [],
+      messages: [],
+      membershipRequests: [],
       inquiries: [
         { id: 'inq_1', name: 'Shubhangi Kulkarni', phone: '+91 98231 55410', email: 'shubhangi.k@example.com', subject: 'Assisted Plan Guidance', message: 'Looking for assisted matchmaking options for my daughter based in Pune.', status: 'new', adminNotes: '', emailNotificationQueued: true, createdAt: '2026-12-06T08:45:00.000Z' },
         { id: 'inq_2', name: 'Prashant Sawant', phone: '+91 97650 11892', email: 'prashant.s@example.com', subject: 'Document Verification Query', message: 'Can I upload a masked Aadhaar copy during profile registration?', status: 'resolved', adminNotes: 'Replied via WhatsApp.', emailNotificationQueued: true, createdAt: '2026-12-04T14:20:00.000Z' }
@@ -244,11 +248,41 @@
     return '';
   }
 
+  const BASIC_INTEREST_LIMIT = 5;
+
+  function planTierRank(plan) {
+    const p = String(plan || 'Basic').toLowerCase();
+    if (p === 'assisted' || p === 'concierge') return 2;
+    if (p === 'premium') return 1;
+    return 0;
+  }
+
+  function buildLocalMembershipSummary(user, db) {
+    const plan = user.membershipPlan || 'Basic';
+    const isPremiumPlus = plan === 'Premium' || plan === 'Assisted' || user.role === 'super_admin';
+    const isAssisted = plan === 'Assisted' || user.role === 'super_admin';
+    const interestsUsed = (db.interests || []).filter(i => i.fromUserId === user.id).length;
+    const reqs = (db.membershipRequests || []).filter(r => r.userId === user.id || (r.email && user.email && r.email.toLowerCase() === user.email.toLowerCase()));
+    return {
+      plan,
+      interestLimit: isPremiumPlus ? null : BASIC_INTEREST_LIMIT,
+      interestsUsed,
+      canUnlockContacts: isPremiumPlus,
+      canMessage: isPremiumPlus,
+      isSpotlight: isPremiumPlus,
+      hasRelationshipManager: isAssisted,
+      relationshipManager: user.relationshipManager || (isAssisted ? 'Anjali Deshmukh · Andheri West, Mumbai Desk' : ''),
+      expiresAt: user.membershipExpiresAt || null,
+      latestRequest: reqs[0] || null
+    };
+  }
+
   function sanitizePublicProfile(u) {
     const p = u.profile || {};
     const parts = String(p.full_name || 'Member').trim().split(/\s+/);
     const shortName = parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
     const defaultPhoto = p.profile_for === 'groom' ? 'assets/images/real/groom-4.jpg' : 'assets/images/real/bride-2.jpg';
+    const plan = u.membershipPlan || 'Basic';
     return {
       id: u.id,
       roleTag: p.profile_for === 'bride' ? 'Bride' : 'Groom',
@@ -271,8 +305,10 @@
       native_place: p.native_place || '',
       about: p.about || '',
       profile_photo: p.profile_photo || defaultPhoto,
+      photos: Array.isArray(p.photos) ? p.photos.slice(0, 5) : [],
       verified: u.verificationStatus === 'verified',
-      membershipPlan: u.membershipPlan || 'Basic'
+      membershipPlan: plan,
+      isSpotlight: plan === 'Premium' || plan === 'Assisted'
     };
   }
 
@@ -285,12 +321,13 @@
     const r = await fetch(url, opts);
     const data = await r.json().catch(() => ({ ok: false, error: 'Invalid response' }));
     if (!r.ok) {
-      const msg = (r.status === 404 && data.error === 'API endpoint not found.' && url.startsWith('/api/auth/'))
-        ? 'Please restart "node server.js" to activate the latest login endpoints.'
+      const msg = (r.status === 404 && data.error === 'API endpoint not found.' && url.startsWith('/api/'))
+        ? 'Please restart "node server.js" to activate the latest endpoints.'
         : (data.error || 'Request failed');
       const err = new Error(msg);
       if (data.notRegistered) err.notRegistered = true;
       if (data.prefill) err.prefill = data.prefill;
+      if (data.upgradeRequired) err.upgradeRequired = true;
       throw err;
     }
     return data;
@@ -374,7 +411,8 @@
         .filter(p => !marital || marital === 'any' || p.marital_status.toLowerCase() === marital)
         .filter(p => !city || city === 'all' || p.city.toLowerCase().includes(city) || p.state.toLowerCase().includes(city))
         .filter(p => !q || [p.firstName, p.city, p.community, p.caste, p.education, p.occupation, p.about].join(' ').toLowerCase().includes(q))
-        .filter(p => p.age >= minAge && p.age <= maxAge);
+        .filter(p => p.age >= minAge && p.age <= maxAge)
+        .sort((a, b) => planTierRank(b.membershipPlan) - planTierRank(a.membershipPlan));
       return { ok: true, profiles };
     },
 
@@ -587,7 +625,7 @@
         const sender = db.users.find(x => x.id === i.fromUserId);
         return { ...i, sender: sender ? sanitizePublicProfile(sender) : null };
       });
-      return { ok: true, user: u, interests: { sent, received } };
+      return { ok: true, user: u, interests: { sent, received }, membership: buildLocalMembershipSummary(u, db) };
     },
 
     async updateMyProfile(payload) {
@@ -607,6 +645,9 @@
       }
       if (payload.mobile !== undefined) u.mobile = String(payload.mobile);
       if (payload.profile_photo_data) u.profile.profile_photo = payload.profile_photo_data;
+      if (Array.isArray(payload.photos_data)) {
+        u.profile.photos = payload.photos_data.filter(Boolean).slice(0, 5);
+      }
       u.profile.completionPct = calcCompletion(u.profile);
       u.updatedAt = new Date().toISOString();
       saveLocalDb(db);
@@ -649,7 +690,8 @@
         })
         .filter(p => (gender === 'all' || p.profile_for === gender))
         .filter(p => (!religion || religion === 'Any' || p.religion === religion))
-        .filter(p => (!city || p.city.toLowerCase().includes(city) || p.state.toLowerCase().includes(city)));
+        .filter(p => (!city || p.city.toLowerCase().includes(city) || p.state.toLowerCase().includes(city)))
+        .sort((a, b) => planTierRank(b.membershipPlan) - planTierRank(a.membershipPlan));
       return { ok: true, matches };
     },
 
@@ -658,11 +700,110 @@
       const db = await ensureLocalDb();
       const uid = getLocalSessionUid();
       if (!uid) throw new Error('Please log in to express interest.');
+      const me = db.users.find(x => x.id === uid);
       const ex = db.interests.find(i => i.fromUserId === uid && i.toUserId === toUserId);
       if (ex) return { ok: true, alreadySent: true };
+      const plan = (me && me.membershipPlan) || 'Basic';
+      if (plan === 'Basic' && me && me.role === 'user') {
+        const sentCount = db.interests.filter(i => i.fromUserId === uid).length;
+        if (sentCount >= BASIC_INTEREST_LIMIT) {
+          const err = new Error(`Basic plan includes up to ${BASIC_INTEREST_LIMIT} Express Interests. Upgrade to Premium for unlimited Express Interests & messaging.`);
+          err.upgradeRequired = true;
+          throw err;
+        }
+      }
       db.interests.unshift({ id: 'int_' + Date.now(), fromUserId: uid, toUserId, message: message || 'Interested in connecting.', status: 'sent', createdAt: new Date().toISOString() });
       saveLocalDb(db);
       return { ok: true };
+    },
+
+    async getMessages(withUserId = '') {
+      if (await detectMode() === 'server') {
+        return apiReq('GET', '/api/messages' + (withUserId ? '?withUserId=' + encodeURIComponent(withUserId) : ''));
+      }
+      const db = await ensureLocalDb();
+      const uid = getLocalSessionUid();
+      if (!uid) throw new Error('Please log in to view messages.');
+      const list = (db.messages || [])
+        .filter(m => m.fromUserId === uid || m.toUserId === uid)
+        .filter(m => !withUserId || m.fromUserId === withUserId || m.toUserId === withUserId)
+        .map(m => {
+          const peerId = m.fromUserId === uid ? m.toUserId : m.fromUserId;
+          const peer = db.users.find(u => u.id === peerId);
+          return { ...m, direction: m.fromUserId === uid ? 'sent' : 'received', peer: peer ? sanitizePublicProfile(peer) : null };
+        });
+      return { ok: true, messages: list };
+    },
+
+    async sendMessage(toUserId, text) {
+      if (await detectMode() === 'server') return apiReq('POST', '/api/messages', { toUserId, text });
+      const db = await ensureLocalDb();
+      const uid = getLocalSessionUid();
+      const me = db.users.find(x => x.id === uid);
+      if (!me) throw new Error('Please log in to send messages.');
+      const plan = me.membershipPlan || 'Basic';
+      if (plan !== 'Premium' && plan !== 'Assisted' && me.role !== 'super_admin') {
+        const err = new Error('Direct messaging is unlocked on Premium and Assisted plans. Request an upgrade to connect directly.');
+        err.upgradeRequired = true;
+        throw err;
+      }
+      const clean = String(text || '').trim().slice(0, 1000);
+      if (!clean) throw new Error('Message text cannot be empty.');
+      const target = db.users.find(u => u.id === toUserId && u.role === 'user' && u.status === 'active');
+      if (!target) throw new Error('Recipient profile not found or inactive.');
+      const enforcedGender = getPreferredTargetGender(me);
+      if (enforcedGender && target.profile?.profile_for !== enforcedGender) {
+        throw new Error('You can only message profiles matching your match preferences.');
+      }
+      const msg = { id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), fromUserId: uid, toUserId, text: clean, createdAt: new Date().toISOString() };
+      db.messages.unshift(msg);
+      saveLocalDb(db);
+      return { ok: true, message: msg };
+    },
+
+    async submitMembershipRequest(payload) {
+      if (await detectMode() === 'server') return apiReq('POST', '/api/membership/request', payload);
+      const db = await ensureLocalDb();
+      const uid = getLocalSessionUid();
+      const me = uid ? db.users.find(x => x.id === uid) : null;
+      const plan = ['Premium', 'Assisted', 'Basic'].includes(payload.plan) ? payload.plan : 'Premium';
+      const name = String(payload.name || (me && me.profile?.full_name) || '').trim();
+      const phone = String(payload.phone || (me && me.mobile) || '').trim();
+      const email = String(payload.email || (me && me.email) || '').trim();
+      const preferredContact = String(payload.preferredContact || 'WhatsApp').trim();
+      const notes = String(payload.message || '').trim();
+      if (!name || !phone || !email) throw new Error('Name, phone number, and email are required.');
+      const now = new Date().toISOString();
+      const reqItem = {
+        id: 'mreq_' + Date.now(),
+        userId: me ? me.id : null,
+        username: me ? me.username : '',
+        plan,
+        name,
+        phone,
+        email,
+        preferredContact,
+        message: notes || `Requesting ${plan} membership guidance via ${preferredContact}.`,
+        status: 'pending',
+        adminNotes: '',
+        createdAt: now
+      };
+      db.membershipRequests.unshift(reqItem);
+      db.inquiries.unshift({
+        id: 'inq_' + Date.now(),
+        name,
+        phone,
+        email,
+        subject: `Membership Plan Request: ${plan}`,
+        message: `[${preferredContact}] ${reqItem.message}`,
+        status: 'new',
+        adminNotes: `Linked request ${reqItem.id}`,
+        emailNotificationQueued: true,
+        createdAt: now
+      });
+      db.activityLog.unshift({ id: 'act_' + Date.now(), text: `${name} requested ${plan} membership (${preferredContact}).`, time: now });
+      saveLocalDb(db);
+      return { ok: true, request: reqItem };
     },
 
     async submitInquiry(payload) {
@@ -739,9 +880,11 @@
           totalPartnerships: db.partnerships.length,
           pendingPartnerships: db.partnerships.filter(p => p.status === 'pending').length,
           approvedPartners: db.partnerships.filter(p => p.status === 'approved').length,
-          totalInterests: db.interests.length
+          totalInterests: db.interests.length,
+          totalMembershipRequests: (db.membershipRequests || []).length,
+          pendingMembershipRequests: (db.membershipRequests || []).filter(r => r.status === 'pending').length
         },
-        users: members, inquiries: db.inquiries, partnerships: db.partnerships, settings: db.settings, activityLog: db.activityLog.slice(0, 20)
+        users: members, inquiries: db.inquiries, partnerships: db.partnerships, membershipRequests: db.membershipRequests || [], settings: db.settings, activityLog: db.activityLog.slice(0, 20)
       };
     },
 
@@ -812,6 +955,45 @@
       if (await detectMode() === 'server') return apiReq('DELETE', `/api/admin/partnerships/${id}`);
       const db = await ensureLocalDb();
       db.partnerships = db.partnerships.filter(x => x.id !== id);
+      saveLocalDb(db);
+      return { ok: true };
+    },
+
+    async adminUpdateMembershipRequest(id, patch) {
+      if (await detectMode() === 'server') return apiReq('PATCH', `/api/admin/membership-requests/${id}`, patch);
+      const db = await ensureLocalDb();
+      const reqItem = (db.membershipRequests || []).find(x => x.id === id);
+      if (!reqItem) throw new Error('Membership request not found.');
+      if (patch.status && ['pending', 'contacted', 'approved', 'rejected'].includes(patch.status)) reqItem.status = patch.status;
+      if (patch.plan && ['Basic', 'Premium', 'Assisted'].includes(patch.plan)) reqItem.plan = patch.plan;
+      if (patch.adminNotes !== undefined) reqItem.adminNotes = String(patch.adminNotes);
+      reqItem.updatedAt = new Date().toISOString();
+      if (reqItem.status === 'approved') {
+        const targetUser = db.users.find(u =>
+          (reqItem.userId && u.id === reqItem.userId) ||
+          (reqItem.email && u.email.toLowerCase() === reqItem.email.toLowerCase())
+        );
+        if (targetUser && targetUser.role === 'user') {
+          targetUser.membershipPlan = reqItem.plan;
+          const months = Number(patch.validityMonths) || (reqItem.plan === 'Assisted' ? 12 : 6);
+          const expDate = new Date();
+          expDate.setMonth(expDate.getMonth() + months);
+          targetUser.membershipExpiresAt = expDate.toISOString();
+          if (reqItem.plan === 'Assisted') {
+            targetUser.relationshipManager = String(patch.relationshipManager || 'Anjali Deshmukh · Mumbai Desk');
+          }
+          targetUser.updatedAt = new Date().toISOString();
+        }
+        db.activityLog.unshift({ id: 'act_' + Date.now(), text: `Admin approved ${reqItem.plan} plan for ${reqItem.name}.`, time: new Date().toISOString() });
+      }
+      saveLocalDb(db);
+      return { ok: true, request: reqItem };
+    },
+
+    async adminDeleteMembershipRequest(id) {
+      if (await detectMode() === 'server') return apiReq('DELETE', `/api/admin/membership-requests/${id}`);
+      const db = await ensureLocalDb();
+      db.membershipRequests = (db.membershipRequests || []).filter(x => x.id !== id);
       saveLocalDb(db);
       return { ok: true };
     },

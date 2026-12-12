@@ -50,6 +50,7 @@
           <nav class="nav flex-column portal-nav" id="adminNav">
             <a class="nav-link active" data-tab="overview"><i class="bi bi-speedometer2"></i>Overview &amp; Stats</a>
             <a class="nav-link" data-tab="users"><i class="bi bi-people-fill"></i>Users &amp; Profiles</a>
+            <a class="nav-link" data-tab="memberships"><i class="bi bi-stars"></i>Plan Upgrades</a>
             <a class="nav-link" data-tab="inquiries"><i class="bi bi-chat-left-text"></i>Inquiries</a>
             <a class="nav-link" data-tab="partners"><i class="bi bi-building-check"></i>Partnerships</a>
             <a class="nav-link" data-tab="settings"><i class="bi bi-sliders"></i>Site Settings</a>
@@ -100,6 +101,24 @@
                   </tr>
                 </thead>
                 <tbody id="adminUsersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- MEMBERSHIP UPGRADE REQUESTS -->
+        <section class="admin-pane d-none" id="atab-memberships">
+          <div class="form-card">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <h4 class="mb-0">Membership Upgrade &amp; Assisted Requests</h4>
+              <span class="small text-muted">Approving upgrades the member account and activates Premium/Assisted features immediately.</span>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle small">
+                <thead class="table-light">
+                  <tr><th>Applicant</th><th>Requested Plan</th><th>Preferred Contact &amp; Notes</th><th>Status</th><th>Actions</th></tr>
+                </thead>
+                <tbody id="adminMembershipsBody"></tbody>
               </table>
             </div>
           </div>

@@ -124,6 +124,10 @@
     }
   });
 
+  let cachedPublicSettings = {};
+  let cachedSessionUser = null;
+  let cachedMembership = null;
+
   function formatWaDisplay(cleanDigits) {
     const d = String(cleanDigits || DEFAULT_WA).replace(/[^0-9]/g, '');
     if (d.length === 12 && d.startsWith('91')) {
@@ -152,6 +156,7 @@
     try {
       const res = await window.TS_API.getPublicConfig();
       const s = res.settings || {};
+      cachedPublicSettings = s;
       applyWhatsApp(s.whatsapp);
       document.querySelectorAll('[data-cfg="officeAddress"]').forEach(el => { el.textContent = s.officeAddress || ''; });
       document.querySelectorAll('[data-cfg="phone"]').forEach(el => {
@@ -181,6 +186,9 @@
     try {
       const me = await window.TS_API.getMe();
       if (me && me.user) {
+        cachedSessionUser = me.user;
+        cachedMembership = me.membership || null;
+        if (Array.isArray(cachedPublicSettings.plans)) renderPlans(cachedPublicSettings.plans);
         const ctaBox = document.getElementById('navAuthCta');
         if (ctaBox) {
           const dest = me.user.role === 'super_admin' ? 'admin.html' : 'dashboard.html';
@@ -194,6 +202,15 @@
             ? '<option value="bride" selected>Bride</option>'
             : '<option value="groom" selected>Groom</option>';
         }
+        // Pre-fill inquiry forms when user is signed in
+        document.querySelectorAll('form.ts-form[data-endpoint="inquiry"]').forEach(f => {
+          const nInp = f.querySelector('[name="name"]');
+          const pInp = f.querySelector('[name="phone"]');
+          const eInp = f.querySelector('[name="email"]');
+          if (nInp && !nInp.value && me.user.profile?.full_name) nInp.value = me.user.profile.full_name;
+          if (pInp && !pInp.value && me.user.mobile) pInp.value = me.user.mobile;
+          if (eInp && !eInp.value && me.user.email) eInp.value = me.user.email;
+        });
       }
     } catch (e) {}
   }
@@ -201,25 +218,205 @@
   function renderPlans(plans) {
     const grid = document.getElementById('membershipGrid');
     if (!grid) return;
+    const activePlan = cachedSessionUser && cachedSessionUser.role === 'user'
+      ? (cachedSessionUser.membershipPlan || 'Basic')
+      : '';
+    const pendingReq = cachedMembership && cachedMembership.latestRequest && cachedMembership.latestRequest.status === 'pending'
+      ? cachedMembership.latestRequest
+      : null;
+
     grid.innerHTML = plans.map((p, idx) => {
       const feat = idx === 1;
-      const btnCls = feat ? 'btn-gold' : 'btn-ts-outline';
-      const href = p.id === 'basic' ? 'register.html' : 'inquiry.html?plan=' + encodeURIComponent(p.name);
+      const btnCls = feat ? 'btn-gold' : (p.id === 'assisted' ? 'btn-ts' : 'btn-ts-outline');
+      const isCurrent = activePlan && activePlan.toLowerCase() === String(p.name || '').toLowerCase();
+      const isPendingThis = pendingReq && pendingReq.plan && pendingReq.plan.toLowerCase() === String(p.name || '').toLowerCase();
       const items = (p.features || []).map(f => `<li><i class="bi bi-check2"></i>${esc(f)}</li>`).join('');
+
+      let tagHtml = p.badge ? `<span class="tag">${esc(p.badge)}</span>` : '';
+      if (isCurrent) tagHtml = '<span class="tag" style="background:#198754;color:#fff;">ACTIVE PLAN</span>';
+
+      let ctaHtml = '';
+      if (isCurrent) {
+        ctaHtml = `<a href="dashboard.html" class="btn ${btnCls} w-100"><i class="bi bi-check-circle me-1"></i>Open My Dashboard</a>`;
+      } else if (isPendingThis) {
+        ctaHtml = `<button type="button" class="btn ${btnCls} w-100" data-plan-action="${esc(p.name)}"><i class="bi bi-hourglass-split me-1"></i>Upgrade Requested</button>`;
+      } else if (p.id === 'basic') {
+        ctaHtml = activePlan
+          ? `<a href="dashboard.html" class="btn ${btnCls} w-100">Included in Account</a>`
+          : `<a href="register.html" class="btn ${btnCls} w-100">${esc(p.cta || 'Register Free')}</a>`;
+      } else {
+        const label = activePlan ? `Upgrade to ${p.name}` : (p.cta || 'Enquire Now');
+        ctaHtml = `<a href="inquiry.html?plan=${encodeURIComponent(p.name)}" class="btn ${btnCls} w-100" data-plan-action="${esc(p.name)}">${esc(label)}</a>`;
+      }
+
       return `
         <div class="col-md-4" data-reveal data-delay="${idx * 100}">
           <div class="plan ${feat ? 'featured' : ''}" data-tilt="5">
-            ${p.badge ? `<span class="tag">${esc(p.badge)}</span>` : ''}
+            ${tagHtml}
             <h3>${esc(p.name)}</h3>
             <div class="price">${esc(p.price)}</div>
             ${p.validity ? `<div class="small mb-3 ${feat ? 'text-white-50' : 'text-muted'}">${esc(p.validity)}</div>` : ''}
             <ul>${items}</ul>
-            <a href="${href}" class="btn ${btnCls} w-100">${esc(p.cta || 'Choose Plan')}</a>
+            ${ctaHtml}
           </div>
         </div>`;
     }).join('');
     grid.querySelectorAll('[data-reveal]').forEach(el => el.classList.add('in'));
   }
+
+  function openPlanRequestModal(planName = 'Premium') {
+    const plans = Array.isArray(cachedPublicSettings.plans) ? cachedPublicSettings.plans : [
+      { id: 'premium', name: 'Premium', validity: '6 Months (Subject to final plan)', features: ['Everything in Basic plan', 'Unlock verified contact details', 'Unlimited Express Interest & messaging', 'Priority spotlight placement'] },
+      { id: 'assisted', name: 'Assisted', validity: '12 Months (Personal RM)', features: ['Everything in Premium plan', 'Dedicated relationship manager', 'Hand-curated family matches', 'Personal meeting & call coordination'] }
+    ];
+    let modalEl = document.getElementById('tsPlanRequestModal');
+    if (!modalEl) {
+      modalEl = document.createElement('div');
+      modalEl.className = 'modal fade';
+      modalEl.id = 'tsPlanRequestModal';
+      modalEl.tabIndex = -1;
+      modalEl.setAttribute('aria-hidden', 'true');
+      modalEl.innerHTML = `
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width:540px">
+          <div class="modal-content border-0 rounded-4 overflow-hidden">
+            <div class="p-4 text-white" style="background:linear-gradient(135deg,#6E2234,#340B15);">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <span class="badge bg-warning text-dark rounded-pill mb-2" id="pmBadge">MEMBERSHIP REQUEST</span>
+                  <h4 class="text-white mb-1" id="pmTitle">Upgrade Membership</h4>
+                  <div class="small text-white-50" id="pmValidity"></div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+            </div>
+            <div class="modal-body p-4">
+              <ul class="list-unstyled small mb-3 bg-light p-3 rounded-3" id="pmFeatures"></ul>
+              <form id="pmRequestForm" novalidate>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label small">Selected Plan *</label>
+                    <select name="plan" class="form-select" required>
+                      <option value="Premium">Premium (6 Months)</option>
+                      <option value="Assisted">Assisted Concierge (12 Months)</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small">Preferred Contact *</label>
+                    <select name="preferredContact" class="form-select" required>
+                      <option value="WhatsApp">WhatsApp</option>
+                      <option value="Phone Call">Phone Call</option>
+                      <option value="Email">Email</option>
+                      <option value="Mumbai Office Visit">Mumbai Office Visit</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small">Full Name *</label>
+                    <input name="name" class="form-control" required minlength="2">
+                    <div class="invalid-feedback">Name required.</div>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small">Mobile Number *</label>
+                    <input name="phone" type="tel" class="form-control" required pattern="[0-9+\\s-]{10,15}" placeholder="+91 98...">
+                    <div class="invalid-feedback">Valid 10-digit number required.</div>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label small">Email Address *</label>
+                    <input name="email" type="email" class="form-control" required>
+                    <div class="invalid-feedback">Valid email required.</div>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label small">Requirements / Notes</label>
+                    <textarea name="message" rows="2" class="form-control" placeholder="Preferred callback time or family preferences..."></textarea>
+                  </div>
+                </div>
+                <div class="mt-3 d-none" id="pmStatusBox"></div>
+                <div class="d-grid gap-2 mt-3" id="pmActionsBox">
+                  <button type="submit" class="btn btn-ts" id="pmSubmitBtn"><i class="bi bi-stars me-1"></i>Submit Membership Request</button>
+                  <a href="#" target="_blank" rel="noopener" class="btn btn-outline-success btn-sm" id="pmWaLink"><i class="bi bi-whatsapp me-1"></i>Chat Directly on WhatsApp</a>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>`;
+      document.body.appendChild(modalEl);
+
+      const pmForm = modalEl.querySelector('#pmRequestForm');
+      const syncPlanPreview = (selectedName) => {
+        const chosen = plans.find(x => String(x.name).toLowerCase() === String(selectedName).toLowerCase()) || plans[1] || plans[0];
+        modalEl.querySelector('#pmTitle').textContent = `${chosen.name} Plan`;
+        modalEl.querySelector('#pmBadge').textContent = chosen.badge || 'MEMBERSHIP PLAN';
+        modalEl.querySelector('#pmValidity').textContent = chosen.validity || '';
+        modalEl.querySelector('#pmFeatures').innerHTML = (chosen.features || [])
+          .map(f => `<li class="mb-1"><i class="bi bi-check-circle-fill text-success me-2"></i>${esc(f)}</li>`)
+          .join('');
+        const waDigits = String(cachedPublicSettings.whatsapp || DEFAULT_WA).replace(/[^0-9]/g, '') || DEFAULT_WA;
+        const waText = `Namaste Tujhi Saath, I would like to activate or enquire about the ${chosen.name} matrimonial membership plan.`;
+        modalEl.querySelector('#pmWaLink').href = `https://wa.me/${waDigits}?text=${encodeURIComponent(waText)}`;
+      };
+
+      pmForm.querySelector('select[name="plan"]').addEventListener('change', e => syncPlanPreview(e.target.value));
+      pmForm._syncPlanPreview = syncPlanPreview;
+
+      pmForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!pmForm.checkValidity()) { pmForm.classList.add('was-validated'); return; }
+        const btn = modalEl.querySelector('#pmSubmitBtn');
+        const statusBox = modalEl.querySelector('#pmStatusBox');
+        btn.disabled = true;
+        try {
+          const payload = Object.fromEntries(new FormData(pmForm).entries());
+          await window.TS_API.submitMembershipRequest(payload);
+          showToast(`${payload.plan} plan request submitted! Our coordinator will reach out shortly.`);
+          if (statusBox) {
+            statusBox.classList.remove('d-none');
+            statusBox.innerHTML =
+              `<div class="alert alert-success small py-2 mb-0">` +
+              `<strong>Request Logged!</strong> Our Mumbai team has received your <strong>${esc(payload.plan)}</strong> request via <strong>${esc(payload.preferredContact)}</strong>. ` +
+              `${cachedSessionUser ? 'Once Super Admin approves it, your account unlocks immediately.' : '<a href="register.html" class="fw-semibold">Create your profile</a> to track activation.'}` +
+              `</div>`;
+          }
+          try {
+            const me = await window.TS_API.getMe();
+            if (me && me.user) {
+              cachedSessionUser = me.user;
+              cachedMembership = me.membership || null;
+              if (Array.isArray(cachedPublicSettings.plans)) renderPlans(cachedPublicSettings.plans);
+            }
+          } catch (err) {}
+        } catch (err) {
+          showToast(err.message || 'Unable to submit request.', true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
+
+    const pmForm = modalEl.querySelector('#pmRequestForm');
+    modalEl.querySelector('#pmStatusBox').classList.add('d-none');
+    pmForm.classList.remove('was-validated');
+    const chosenName = String(planName).toLowerCase() === 'assisted' ? 'Assisted' : 'Premium';
+    pmForm.querySelector('select[name="plan"]').value = chosenName;
+    if (cachedSessionUser) {
+      if (cachedSessionUser.profile?.full_name) pmForm.querySelector('input[name="name"]').value = cachedSessionUser.profile.full_name;
+      if (cachedSessionUser.mobile) pmForm.querySelector('input[name="phone"]').value = cachedSessionUser.mobile;
+      if (cachedSessionUser.email) pmForm.querySelector('input[name="email"]').value = cachedSessionUser.email;
+    }
+    pmForm._syncPlanPreview(chosenName);
+    if (window.bootstrap) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+  }
+  window.tsOpenPlanModal = openPlanRequestModal;
+
+  document.addEventListener('click', e => {
+    const trigger = e.target.closest('[data-plan-action]');
+    if (!trigger) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    const openModal = trigger.closest('.modal.show');
+    if (openModal && window.bootstrap) {
+      bootstrap.Modal.getOrCreateInstance(openModal).hide();
+    }
+    openPlanRequestModal(trigger.dataset.planAction || 'Premium');
+  });
 
   function renderApprovedPartners(partners) {
     const wrap = document.getElementById('approvedPartnersList');

@@ -108,6 +108,8 @@ function createInitialDb() {
   return {
     users: sampleUsers,
     interests: [],
+    messages: [],
+    membershipRequests: [],
     inquiries: [
       {
         id: 'inq_1',
@@ -314,6 +316,9 @@ function loadDb() {
     }
   }
 
+  if (!Array.isArray(db.messages)) { db.messages = []; migrated = true; }
+  if (!Array.isArray(db.membershipRequests)) { db.membershipRequests = []; migrated = true; }
+
   if (migrated) saveDb(db);
   return db;
 }
@@ -409,9 +414,39 @@ function getPreferredTargetGender(user) {
   return '';
 }
 
+const BASIC_INTEREST_LIMIT = 5;
+
+function planTierRank(plan) {
+  const p = String(plan || 'Basic').toLowerCase();
+  if (p === 'assisted' || p === 'concierge') return 2;
+  if (p === 'premium') return 1;
+  return 0;
+}
+
+function buildMembershipSummary(user, db) {
+  const plan = user.membershipPlan || 'Basic';
+  const isPremiumPlus = plan === 'Premium' || plan === 'Assisted' || user.role === 'super_admin';
+  const isAssisted = plan === 'Assisted' || user.role === 'super_admin';
+  const interestsUsed = (db.interests || []).filter(i => i.fromUserId === user.id).length;
+  const reqs = (db.membershipRequests || []).filter(r => r.userId === user.id || (r.email && user.email && r.email.toLowerCase() === user.email.toLowerCase()));
+  return {
+    plan,
+    interestLimit: isPremiumPlus ? null : BASIC_INTEREST_LIMIT,
+    interestsUsed,
+    canUnlockContacts: isPremiumPlus,
+    canMessage: isPremiumPlus,
+    isSpotlight: isPremiumPlus,
+    hasRelationshipManager: isAssisted,
+    relationshipManager: user.relationshipManager || (isAssisted ? 'Anjali Deshmukh · Andheri West, Mumbai Desk' : ''),
+    expiresAt: user.membershipExpiresAt || null,
+    latestRequest: reqs[0] || null
+  };
+}
+
 function sanitizePublicProfile(u) {
   const p = u.profile || {};
   const defaultPhoto = p.profile_for === 'groom' ? 'assets/images/real/groom-4.jpg' : 'assets/images/real/bride-2.jpg';
+  const plan = u.membershipPlan || 'Basic';
   return {
     id: u.id,
     roleTag: p.profile_for === 'bride' ? 'Bride' : 'Groom',
@@ -434,8 +469,10 @@ function sanitizePublicProfile(u) {
     native_place: p.native_place || '',
     about: p.about || '',
     profile_photo: p.profile_photo || defaultPhoto,
+    photos: Array.isArray(p.photos) ? p.photos.slice(0, 5) : [],
     verified: u.verificationStatus === 'verified',
-    membershipPlan: u.membershipPlan || 'Basic'
+    membershipPlan: plan,
+    isSpotlight: plan === 'Premium' || plan === 'Assisted'
   };
 }
 
@@ -449,6 +486,8 @@ function sanitizePrivateUser(u, includeIdDoc) {
     status: u.status,
     verificationStatus: u.verificationStatus,
     membershipPlan: u.membershipPlan,
+    membershipExpiresAt: u.membershipExpiresAt || null,
+    relationshipManager: u.relationshipManager || '',
     createdAt: u.createdAt,
     updatedAt: u.updatedAt,
     profile: { ...(u.profile || {}) }
@@ -566,7 +605,8 @@ const server = http.createServer(async (req, res) => {
           .filter(p => (!marital || marital === 'any' || p.marital_status.toLowerCase() === marital))
           .filter(p => (!city || city === 'all' || p.city.toLowerCase().includes(city) || p.state.toLowerCase().includes(city)))
           .filter(p => (!q || [p.firstName, p.city, p.community, p.caste, p.education, p.occupation, p.about].join(' ').toLowerCase().includes(q)))
-          .filter(p => p.age >= minAge && p.age <= maxAge);
+          .filter(p => p.age >= minAge && p.age <= maxAge)
+          .sort((a, b) => planTierRank(b.membershipPlan) - planTierRank(a.membershipPlan));
 
         return sendJson(res, 200, { ok: true, profiles: list });
       }
@@ -854,7 +894,12 @@ const server = http.createServer(async (req, res) => {
           const sender = db.users.find(u => u.id === i.fromUserId);
           return { ...i, sender: sender ? sanitizePublicProfile(sender) : null };
         });
-        return sendJson(res, 200, { ok: true, user: sanitizePrivateUser(user, false), interests: { sent, received } });
+        return sendJson(res, 200, {
+          ok: true,
+          user: sanitizePrivateUser(user, false),
+          interests: { sent, received },
+          membership: buildMembershipSummary(user, db)
+        });
       }
 
       if (req.method === 'PUT' && pathname === '/api/me/profile') {
@@ -875,6 +920,19 @@ const server = http.createServer(async (req, res) => {
         if (body.profile_photo_data) {
           const photoUrl = saveBase64Attachment(body.profile_photo_data, 'profile');
           if (photoUrl) user.profile.profile_photo = photoUrl;
+        }
+        if (Array.isArray(body.photos_data)) {
+          const nextGallery = [];
+          for (const item of body.photos_data.slice(0, 5)) {
+            if (typeof item !== 'string' || !item) continue;
+            if (item.startsWith('data:')) {
+              const saved = saveBase64Attachment(item, 'gallery');
+              if (saved) nextGallery.push(saved);
+            } else if (item.startsWith('/api/uploads/') || item.startsWith('assets/')) {
+              nextGallery.push(item);
+            }
+          }
+          user.profile.photos = nextGallery;
         }
         user.profile.completionPct = calcCompletion(user.profile);
         user.updatedAt = new Date().toISOString();
@@ -922,7 +980,8 @@ const server = http.createServer(async (req, res) => {
           })
           .filter(p => (gender === 'all' || p.profile_for === gender))
           .filter(p => (!religion || religion === 'Any' || p.religion === religion))
-          .filter(p => (!city || p.city.toLowerCase().includes(city) || p.state.toLowerCase().includes(city)));
+          .filter(p => (!city || p.city.toLowerCase().includes(city) || p.state.toLowerCase().includes(city)))
+          .sort((a, b) => planTierRank(b.membershipPlan) - planTierRank(a.membershipPlan));
         return sendJson(res, 200, { ok: true, matches });
       }
 
@@ -936,6 +995,17 @@ const server = http.createServer(async (req, res) => {
         }
         const existing = db.interests.find(i => i.fromUserId === user.id && i.toUserId === toUserId);
         if (existing) return sendJson(res, 200, { ok: true, alreadySent: true, interest: existing });
+        const plan = user.membershipPlan || 'Basic';
+        if (plan === 'Basic' && user.role === 'user') {
+          const sentCount = db.interests.filter(i => i.fromUserId === user.id).length;
+          if (sentCount >= BASIC_INTEREST_LIMIT) {
+            return sendJson(res, 403, {
+              ok: false,
+              upgradeRequired: true,
+              error: `Basic plan includes up to ${BASIC_INTEREST_LIMIT} Express Interests. Upgrade to Premium for unlimited Express Interests & messaging.`
+            });
+          }
+        }
         const item = {
           id: 'int_' + crypto.randomBytes(5).toString('hex'),
           fromUserId: user.id,
@@ -947,6 +1017,103 @@ const server = http.createServer(async (req, res) => {
         db.interests.unshift(item);
         saveDb(db);
         return sendJson(res, 201, { ok: true, interest: item });
+      }
+
+      if (req.method === 'GET' && pathname === '/api/messages') {
+        const user = getSessionUser(req, db);
+        if (!user) return sendJson(res, 401, { ok: false, error: 'Please log in to view messages.' });
+        const withUserId = parsedUrl.searchParams.get('withUserId') || '';
+        const list = (db.messages || [])
+          .filter(m => m.fromUserId === user.id || m.toUserId === user.id)
+          .filter(m => !withUserId || m.fromUserId === withUserId || m.toUserId === withUserId)
+          .map(m => {
+            const peerId = m.fromUserId === user.id ? m.toUserId : m.fromUserId;
+            const peer = db.users.find(u => u.id === peerId);
+            return { ...m, direction: m.fromUserId === user.id ? 'sent' : 'received', peer: peer ? sanitizePublicProfile(peer) : null };
+          });
+        return sendJson(res, 200, { ok: true, messages: list });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/messages') {
+        const user = getSessionUser(req, db);
+        if (!user) return sendJson(res, 401, { ok: false, error: 'Please log in to send messages.' });
+        const plan = user.membershipPlan || 'Basic';
+        if (plan !== 'Premium' && plan !== 'Assisted' && user.role !== 'super_admin') {
+          return sendJson(res, 403, {
+            ok: false,
+            upgradeRequired: true,
+            error: 'Direct messaging is unlocked on Premium and Assisted plans. Request an upgrade to connect directly.'
+          });
+        }
+        const body = await readJsonBody(req);
+        const toUserId = String(body.toUserId || '');
+        const text = String(body.text || '').trim().slice(0, 1000);
+        if (!text) return sendJson(res, 400, { ok: false, error: 'Message text cannot be empty.' });
+        const target = db.users.find(u => u.id === toUserId && u.role === 'user' && u.status === 'active');
+        if (!target) return sendJson(res, 404, { ok: false, error: 'Recipient profile not found or inactive.' });
+        const enforcedGender = getPreferredTargetGender(user);
+        if (enforcedGender && target.profile?.profile_for !== enforcedGender) {
+          return sendJson(res, 403, { ok: false, error: 'You can only message profiles matching your match preferences.' });
+        }
+        const msg = {
+          id: 'msg_' + crypto.randomBytes(5).toString('hex'),
+          fromUserId: user.id,
+          toUserId,
+          text,
+          createdAt: new Date().toISOString()
+        };
+        db.messages.unshift(msg);
+        saveDb(db);
+        return sendJson(res, 201, { ok: true, message: msg });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/membership/request') {
+        const body = await readJsonBody(req);
+        const sessionUser = getSessionUser(req, db);
+        const plan = ['Premium', 'Assisted', 'Basic'].includes(body.plan) ? body.plan : 'Premium';
+        const name = String(body.name || (sessionUser && sessionUser.profile?.full_name) || '').trim();
+        const phone = String(body.phone || (sessionUser && sessionUser.mobile) || '').trim();
+        const email = String(body.email || (sessionUser && sessionUser.email) || '').trim();
+        const preferredContact = String(body.preferredContact || 'WhatsApp').trim();
+        const notes = String(body.message || '').trim();
+        if (!name || !phone || !email) {
+          return sendJson(res, 400, { ok: false, error: 'Name, phone number, and email are required.' });
+        }
+        const now = new Date().toISOString();
+        const reqItem = {
+          id: 'mreq_' + crypto.randomBytes(5).toString('hex'),
+          userId: sessionUser ? sessionUser.id : null,
+          username: sessionUser ? sessionUser.username : '',
+          plan,
+          name,
+          phone,
+          email,
+          preferredContact,
+          message: notes || `Requesting ${plan} membership guidance via ${preferredContact}.`,
+          status: 'pending',
+          adminNotes: '',
+          createdAt: now
+        };
+        db.membershipRequests.unshift(reqItem);
+        db.inquiries.unshift({
+          id: 'inq_' + crypto.randomBytes(5).toString('hex'),
+          name,
+          phone,
+          email,
+          subject: `Membership Plan Request: ${plan}`,
+          message: `[${preferredContact}] ${reqItem.message}`,
+          status: 'new',
+          adminNotes: `Linked request ${reqItem.id}`,
+          emailNotificationQueued: true,
+          createdAt: now
+        });
+        db.activityLog.unshift({
+          id: 'act_' + Date.now(),
+          text: `${name} requested ${plan} membership (${preferredContact}).`,
+          time: now
+        });
+        saveDb(db);
+        return sendJson(res, 201, { ok: true, request: reqItem });
       }
 
       if (req.method === 'POST' && pathname === '/api/inquiries') {
@@ -1038,7 +1205,9 @@ const server = http.createServer(async (req, res) => {
             totalPartnerships: db.partnerships.length,
             pendingPartnerships: db.partnerships.filter(p => p.status === 'pending').length,
             approvedPartners: db.partnerships.filter(p => p.status === 'approved').length,
-            totalInterests: db.interests.length
+            totalInterests: db.interests.length,
+            totalMembershipRequests: (db.membershipRequests || []).length,
+            pendingMembershipRequests: (db.membershipRequests || []).filter(r => r.status === 'pending').length
           };
           return sendJson(res, 200, {
             ok: true,
@@ -1046,6 +1215,7 @@ const server = http.createServer(async (req, res) => {
             users: members.map(u => sanitizePrivateUser(u, true)),
             inquiries: db.inquiries,
             partnerships: db.partnerships,
+            membershipRequests: db.membershipRequests || [],
             settings: db.settings,
             activityLog: db.activityLog.slice(0, 20)
           });
@@ -1130,6 +1300,54 @@ const server = http.createServer(async (req, res) => {
           }
           if (req.method === 'DELETE') {
             db.partnerships.splice(idx, 1);
+            saveDb(db);
+            return sendJson(res, 200, { ok: true });
+          }
+        }
+
+        const mreqMatch = pathname.match(/^\/api\/admin\/membership-requests\/([^/]+)$/);
+        if (mreqMatch) {
+          const idx = (db.membershipRequests || []).findIndex(r => r.id === mreqMatch[1]);
+          if (idx === -1) return sendJson(res, 404, { ok: false, error: 'Membership request not found.' });
+          const reqItem = db.membershipRequests[idx];
+          if (req.method === 'PATCH') {
+            const body = await readJsonBody(req);
+            if (body.status && ['pending', 'contacted', 'approved', 'rejected'].includes(body.status)) {
+              reqItem.status = body.status;
+            }
+            if (body.plan && ['Basic', 'Premium', 'Assisted'].includes(body.plan)) {
+              reqItem.plan = body.plan;
+            }
+            if (body.adminNotes !== undefined) reqItem.adminNotes = String(body.adminNotes);
+            reqItem.updatedAt = new Date().toISOString();
+
+            if (reqItem.status === 'approved') {
+              const targetUser = db.users.find(u =>
+                (reqItem.userId && u.id === reqItem.userId) ||
+                (reqItem.email && u.email.toLowerCase() === reqItem.email.toLowerCase())
+              );
+              if (targetUser && targetUser.role === 'user') {
+                targetUser.membershipPlan = reqItem.plan;
+                const months = Number(body.validityMonths) || (reqItem.plan === 'Assisted' ? 12 : 6);
+                const expDate = new Date();
+                expDate.setMonth(expDate.getMonth() + months);
+                targetUser.membershipExpiresAt = expDate.toISOString();
+                if (reqItem.plan === 'Assisted') {
+                  targetUser.relationshipManager = String(body.relationshipManager || 'Anjali Deshmukh · Mumbai Desk');
+                }
+                targetUser.updatedAt = new Date().toISOString();
+              }
+              db.activityLog.unshift({
+                id: 'act_' + Date.now(),
+                text: `Admin approved ${reqItem.plan} plan for ${reqItem.name}.`,
+                time: new Date().toISOString()
+              });
+            }
+            saveDb(db);
+            return sendJson(res, 200, { ok: true, request: reqItem });
+          }
+          if (req.method === 'DELETE') {
+            db.membershipRequests.splice(idx, 1);
             saveDb(db);
             return sendJson(res, 200, { ok: true });
           }
