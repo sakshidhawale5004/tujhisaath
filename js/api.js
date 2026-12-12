@@ -275,8 +275,37 @@
     }
     const r = await fetch(url, opts);
     const data = await r.json().catch(() => ({ ok: false, error: 'Invalid response' }));
-    if (!r.ok) throw new Error(data.error || 'Request failed');
+    if (!r.ok) {
+      const err = new Error(data.error || 'Request failed');
+      if (data.notRegistered) err.notRegistered = true;
+      if (data.prefill) err.prefill = data.prefill;
+      throw err;
+    }
     return data;
+  }
+
+  const localOtpChallenges = new Map();
+
+  function normalizeMobileDigits(raw, countryCode) {
+    const digits = String(raw || '').replace(/\D/g, '');
+    const ccDigits = String(countryCode || '').replace(/\D/g, '');
+    if (!digits) return { full: '', local: '' };
+    let local = digits;
+    if (ccDigits && digits.startsWith(ccDigits) && digits.length > 10) {
+      local = digits.slice(ccDigits.length);
+    } else if (digits.length > 10 && digits.startsWith('91')) {
+      local = digits.slice(2);
+    }
+    return { full: ccDigits ? ccDigits + local : digits, local };
+  }
+
+  function findLocalUserByMobile(users, mobile, countryCode) {
+    const { full, local } = normalizeMobileDigits(mobile, countryCode);
+    if (!local || local.length < 7) return null;
+    return users.find(u => {
+      const uNorm = normalizeMobileDigits(u.mobile, u.countryCode || '+91');
+      return uNorm.local === local || (full && uNorm.full === full);
+    }) || null;
   }
 
   function getLocalSessionUid() {
@@ -353,6 +382,7 @@
       const reqAppr = db.settings.requireAdminApproval !== false;
       const defaultPhoto = payload.profile_for === 'groom' ? 'assets/images/real/groom-4.jpg' : 'assets/images/real/bride-2.jpg';
       const idDocUrl = payload.id_document_data ? await saveUploadToBrowser(payload.id_document_data, 'iddoc') : '';
+      const biodataDocUrl = payload.biodata_document_data ? await saveUploadToBrowser(payload.biodata_document_data, 'biodata') : '';
       const profile = {
         profile_for: payload.profile_for === 'groom' ? 'groom' : 'bride',
         created_by: String(payload.created_by || 'Self'),
@@ -392,13 +422,17 @@
         photos: Array.isArray(payload.photos_data) ? payload.photos_data.slice(0, 5) : [],
         id_type: String(payload.id_type || ''),
         id_document_name: String(payload.id_document_name || ''),
-        id_document_url: idDocUrl
+        id_document_url: idDocUrl,
+        biodata_source: String(payload.biodata_source || 'manual'),
+        biodata_document_name: String(payload.biodata_document_name || ''),
+        biodata_document_url: biodataDocUrl
       };
       profile.completionPct = calcCompletion(profile);
       const newUser = {
         id: 'usr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         username,
         email,
+        countryCode: String(payload.country_code || '+91'),
         mobile: String(payload.mobile || ''),
         role: 'user',
         status: reqAppr ? 'pending' : 'active',
@@ -426,6 +460,85 @@
       if (u.status === 'deactivated') throw new Error('Your account has been deactivated.');
       setLocalSessionUid(u.id);
       return { ok: true, user: u };
+    },
+
+    async requestOtp(payload) {
+      if (await detectMode() === 'server') return apiReq('POST', '/api/auth/request-otp', payload);
+      const db = await ensureLocalDb();
+      const channel = payload.channel === 'email' ? 'email' : 'mobile';
+      const countryCode = String(payload.countryCode || '+91').trim();
+      let u = null;
+      let maskedTarget = '';
+      let prefill = {};
+      if (channel === 'email') {
+        const email = String(payload.email || '').trim().toLowerCase();
+        if (!email || !email.includes('@')) throw new Error('Please enter a valid email address.');
+        u = db.users.find(x => x.email.toLowerCase() === email) || null;
+        maskedTarget = email;
+        prefill = { email };
+        if (!u) {
+          const err = new Error('No member profile found for this email. Create a free profile to continue.');
+          err.notRegistered = true;
+          err.prefill = prefill;
+          throw err;
+        }
+      } else {
+        const mobileRaw = String(payload.mobile || '').trim();
+        const norm = normalizeMobileDigits(mobileRaw, countryCode);
+        if (!norm.local || norm.local.length < 7 || norm.local.length > 15) {
+          throw new Error('Please enter a valid mobile number.');
+        }
+        u = findLocalUserByMobile(db.users, mobileRaw, countryCode);
+        maskedTarget = `${countryCode} ${norm.local}`;
+        prefill = { mobile: norm.local, countryCode };
+        if (!u) {
+          const err = new Error('No member profile found with this mobile number. Create a free profile to continue.');
+          err.notRegistered = true;
+          err.prefill = prefill;
+          throw err;
+        }
+      }
+      if (u.role === 'super_admin') throw new Error('Super Admin accounts must sign in using "Login with Password".');
+      if (u.status === 'deactivated') throw new Error('Your account has been deactivated.');
+      const challengeToken = 'loc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+      const otp = String(Math.floor(100000 + Math.random() * 900000));
+      localOtpChallenges.set(challengeToken, { uid: u.id, otp, exp: Date.now() + 5 * 60 * 1000, attemptsLeft: 5 });
+      return { ok: true, channel, maskedTarget, challengeToken, expiresInSeconds: 300, demoMode: true, demoOtp: otp };
+    },
+
+    async verifyOtp(payload) {
+      if (await detectMode() === 'server') return apiReq('POST', '/api/auth/verify-otp', payload);
+      const entry = localOtpChallenges.get(String(payload.challengeToken || ''));
+      if (!entry || entry.exp < Date.now() || entry.attemptsLeft <= 0) {
+        localOtpChallenges.delete(String(payload.challengeToken || ''));
+        throw new Error('OTP expired. Please request a new OTP.');
+      }
+      if (String(payload.otp || '').trim() !== entry.otp) {
+        entry.attemptsLeft -= 1;
+        if (entry.attemptsLeft <= 0) localOtpChallenges.delete(String(payload.challengeToken || ''));
+        throw new Error(`Invalid OTP. ${Math.max(0, entry.attemptsLeft)} attempt(s) remaining.`);
+      }
+      localOtpChallenges.delete(String(payload.challengeToken || ''));
+      const db = await ensureLocalDb();
+      const u = db.users.find(x => x.id === entry.uid);
+      if (!u || u.role === 'super_admin') throw new Error('Account cannot sign in via OTP.');
+      if (u.status === 'deactivated') throw new Error('Your account has been deactivated.');
+      setLocalSessionUid(u.id);
+      return { ok: true, user: u };
+    },
+
+    async googleAuth(payload) {
+      if (await detectMode() === 'server') return apiReq('POST', '/api/auth/google', payload);
+      const email = String(payload.email || '').trim().toLowerCase();
+      const name = String(payload.name || '').trim();
+      if (!email || !email.includes('@')) throw new Error('Please enter a valid Google email address.');
+      const db = await ensureLocalDb();
+      const u = db.users.find(x => x.email.toLowerCase() === email) || null;
+      if (!u) return { ok: true, registered: false, email, name };
+      if (u.role === 'super_admin') throw new Error('Super Admin accounts must sign in using "Login with Password".');
+      if (u.status === 'deactivated') throw new Error('Your account has been deactivated.');
+      setLocalSessionUid(u.id);
+      return { ok: true, registered: true, user: u };
     },
 
     async logout() {

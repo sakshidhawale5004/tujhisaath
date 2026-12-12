@@ -53,10 +53,137 @@
       <div class="assurance-item"><i class="bi bi-patch-check"></i><div><strong class="d-block">Free Basic Activation</strong><span class="text-muted">No fee to create &amp; verify profile</span></div></div>
     </div>
 
+    <!-- ONBOARDING STEP 1: Profile For & Gender (Screenshots 2 & 3) -->
+    <div id="onboardStep1" class="onboard-card" data-reveal>
+      <h2>Who is this profile for?</h2>
+      <div class="pf-chip-grid" id="pfChipGrid">
+        <button type="button" class="pf-chip" data-pf-choice="Myself" data-created-by="Self" data-auto-gender="">Myself</button>
+        <button type="button" class="pf-chip" data-pf-choice="My son" data-created-by="Parent" data-auto-gender="groom">My son</button>
+        <button type="button" class="pf-chip" data-pf-choice="My daughter" data-created-by="Parent" data-auto-gender="bride">My daughter</button>
+        <button type="button" class="pf-chip" data-pf-choice="My brother" data-created-by="Sibling" data-auto-gender="groom">My brother</button>
+        <button type="button" class="pf-chip" data-pf-choice="My sister" data-created-by="Sibling" data-auto-gender="bride">My sister</button>
+        <button type="button" class="pf-chip" data-pf-choice="My relative/friend" data-created-by="Relative / Friend" data-auto-gender="">My relative/friend</button>
+      </div>
+
+      <div id="genderRevealWrap" class="gender-reveal-wrap d-none">
+        <h2>Select your gender</h2>
+        <div class="gender-grid" id="genderCardGrid">
+          <button type="button" class="gender-card" data-gender-choice="groom" aria-label="Male">
+            <svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+              <circle cx="40" cy="40" r="38" fill="#FBF5F1"/>
+              <path d="M16 74 C18 57, 29 52, 40 52 C51 52, 62 57, 64 74 Z" fill="#9E8DF0"/>
+              <path d="M33 52 L40 60 L47 52 Z" fill="#E9B899"/>
+              <rect x="35" y="42" width="10" height="12" rx="4" fill="#DFA783"/>
+              <path d="M27 30 C27 19, 53 19, 53 30 C53 41, 47 47, 40 47 C33 47, 27 41, 27 30 Z" fill="#E9B899"/>
+              <path d="M25 27 C24 14, 49 11, 55 21 C57 25, 55 31, 53 32 C51 24, 45 21, 36 22 C30 23, 28 28, 27 32 C25 31, 25 29, 25 27 Z" fill="#462A24"/>
+              <circle cx="35" cy="32" r="1.6" fill="#2E1B18"/>
+              <circle cx="45" cy="32" r="1.6" fill="#2E1B18"/>
+              <path d="M35 39 Q40 41 45 39" stroke="#5A332B" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <span>Male</span>
+          </button>
+          <button type="button" class="gender-card" data-gender-choice="bride" aria-label="Female">
+            <svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+              <circle cx="40" cy="40" r="38" fill="#FBF5F1"/>
+              <path d="M23 30 C22 15, 58 15, 57 30 L60 54 C54 58, 26 58, 20 54 Z" fill="#462A24"/>
+              <path d="M17 74 C19 57, 29 52, 40 52 C51 52, 61 57, 63 74 Z" fill="#F4C430"/>
+              <path d="M33 52 L40 59 L47 52 Z" fill="#F0BFA0"/>
+              <rect x="35" y="42" width="10" height="11" rx="4" fill="#E3AB89"/>
+              <path d="M28 30 C28 20, 52 20, 52 30 C52 40, 47 46, 40 46 C33 46, 28 40, 28 30 Z" fill="#F0BFA0"/>
+              <path d="M28 28 C29 19, 51 19, 52 28 C47 23, 39 22, 28 28 Z" fill="#462A24"/>
+              <circle cx="40" cy="27" r="1.2" fill="#B82535"/>
+              <circle cx="35.5" cy="32.5" r="1.5" fill="#2E1B18"/>
+              <circle cx="44.5" cy="32.5" r="1.5" fill="#2E1B18"/>
+              <path d="M36 39 Q40 42 44 39" stroke="#B84B4B" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+            <span>Female</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="text-center mt-4 pt-2">
+        <button type="button" class="btn-onboard-next" id="onboardNextBtn" disabled>Next</button>
+      </div>
+      <p class="text-center small text-muted mt-3 mb-0">Already registered? <a href="login.html" data-open-login class="fw-semibold text-decoration-none">Login here</a></p>
+    </div>
+
+    <!-- ONBOARDING STEP 2: Manual Entry vs Upload Biodata AI Autofill (Screenshot 4) -->
+    <div id="onboardStep2" class="onboard-card d-none">
+      <div class="mb-2">
+        <button type="button" class="onboard-back-btn" id="onboardBack1" aria-label="Back to previous step"><i class="bi bi-chevron-left"></i></button>
+      </div>
+      <div class="text-center">
+        <h2>Welcome to <span style="color:var(--ts-red)">Tujhi Saath</span></h2>
+        <p class="text-muted small mb-0">Choose how you would like to build your matrimonial profile</p>
+      </div>
+
+      <div class="reg-opt-stack">
+        <button type="button" class="reg-opt-card w-100 active" data-reg-option="manual">
+          <div class="d-flex align-items-center gap-3">
+            <div class="reg-opt-icon"><i class="bi bi-phone"></i></div>
+            <div>
+              <strong class="d-block text-dark">Enter details manually</strong>
+              <small class="text-muted">Type details one-by-one</small>
+            </div>
+          </div>
+          <span class="reg-opt-radio" aria-hidden="true"></span>
+        </button>
+
+        <div class="auth-or my-3"><span>OR</span></div>
+
+        <button type="button" class="reg-opt-card w-100" data-reg-option="biodata">
+          <div class="d-flex align-items-center gap-3">
+            <div class="reg-opt-icon"><i class="bi bi-file-earmark-richtext"></i></div>
+            <div>
+              <strong class="d-block text-dark">Upload Biodata (AI Autofill)</strong>
+              <small class="text-muted">Upload an existing biodata (PDF or Scanned Image)</small>
+            </div>
+          </div>
+          <span class="reg-opt-radio" aria-hidden="true"></span>
+        </button>
+
+        <div id="biodataAiPanel" class="biodata-ai-panel d-none">
+          <div class="biodata-dropzone" id="biodataDropzone">
+            <i class="bi bi-cloud-arrow-up fs-2 text-danger d-block mb-1"></i>
+            <strong class="d-block small">Drop your Biodata PDF or Scanned Image here, or click to browse</strong>
+            <span class="text-muted" style="font-size:0.78rem;">Supports PDF, JPG, PNG, or TXT (max 5 MB)</span>
+          </div>
+          <input type="file" id="biodataFileInput" accept=".pdf,image/*,.txt" class="d-none">
+          <div id="biodataStatusBox" class="mt-2 small d-none"></div>
+
+          <div class="mt-3 pt-2 border-top">
+            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" id="toggleBiodataPasteBtn">
+              <i class="bi bi-clipboard-plus me-1"></i>Or paste biodata text (e.g. from WhatsApp)
+            </button>
+            <div id="biodataPasteWrap" class="d-none mt-2">
+              <textarea id="biodataPasteText" rows="4" class="form-control form-control-sm mb-2" placeholder="Example:&#10;Name: Aarav Deshmukh&#10;DOB: 14 Aug 1997&#10;Height: 5' 10&quot;&#10;Education: B.E. Computer, Pune&#10;Occupation: Software Engineer at TCS&#10;City: Pune, Maharashtra"></textarea>
+              <button type="button" class="btn btn-ts-outline btn-sm" id="extractPasteBtn"><i class="bi bi-stars me-1"></i>Extract &amp; Autofill</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="text-center mt-4">
+          <button type="button" class="btn-onboard-next is-ready" id="onboardProceedBtn">Proceed</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ONBOARDING STEP 3: Full 6-Step Matrimony Registration Form -->
+    <div id="regFormWrap" class="d-none">
     <form id="regForm" class="form-card reg-card" novalidate enctype="multipart/form-data">
       <input type="text" name="website" class="hp hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <input type="hidden" name="country_code" value="+91">
 
-      <div class="row g-3 who-pick mb-4">
+      <div class="reg-selection-banner">
+        <div class="small">
+          <i class="bi bi-person-check-fill text-danger me-1"></i>
+          Creating <strong data-who>Bride</strong> Profile · For <strong id="regSummaryWho">Myself</strong>
+          <span class="badge rounded-pill text-bg-warning text-dark ms-2 d-none" id="regAutofillBadge"><i class="bi bi-stars me-1"></i><span id="regAutofillCount">0</span> fields AI autofilled</span>
+        </div>
+        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" id="regChangeSetupBtn"><i class="bi bi-pencil me-1"></i>Change setup</button>
+      </div>
+
+      <div class="row g-3 who-pick mb-4 d-none">
         <div class="col-6"><input type="radio" name="profile_for" id="pfB" value="bride" checked><label class="who-card" for="pfB"><i class="bi bi-gender-female"></i><h5 class="mt-2 mb-0">Bride Profile</h5></label></div>
         <div class="col-6"><input type="radio" name="profile_for" id="pfG" value="groom"><label class="who-card" for="pfG"><i class="bi bi-gender-male"></i><h5 class="mt-2 mb-0">Groom Profile</h5></label></div>
       </div>
@@ -69,7 +196,7 @@
       <div class="completion mb-4"><small class="text-muted">Profile completion</small><div class="progress"><div class="progress-bar" style="width:0"></div></div><b>0%</b></div>
 
       <div class="step-pane"><h4 class="mb-3">Account details</h4><div class="row g-3">
-        <div class="col-md-6"><label class="form-label">Profile created by *</label><select name="created_by" class="form-select" required><option value="">Select</option><option>Self</option><option>Parent</option><option>Sibling</option><option>Relative</option><option>Friend</option></select><div class="invalid-feedback">Required</div></div>
+        <div class="col-md-6"><label class="form-label">Profile created by *</label><select name="created_by" class="form-select" required><option value="">Select</option><option>Self</option><option>Parent</option><option>Sibling</option><option>Relative / Friend</option><option>Relative</option><option>Friend</option></select><div class="invalid-feedback">Required</div></div>
         <div class="col-md-6"><label class="form-label"><span data-who>Bride</span>'s full name *</label><input name="full_name" class="form-control" required minlength="3"><div class="invalid-feedback">Enter full name</div></div>
         <div class="col-md-6"><label class="form-label">Email *</label><input name="email" type="email" class="form-control" required><div class="invalid-feedback">Valid email required</div></div>
         <div class="col-md-6"><label class="form-label">Mobile number *</label><input name="mobile" type="tel" class="form-control" required pattern="[0-9]{10}" placeholder="10-digit mobile"><div class="invalid-feedback">10-digit number</div></div>
@@ -144,6 +271,7 @@
       </div>
       <p class="text-center small text-muted mt-4 mb-0">Already registered? <a href="login.html">Login here</a></p>
     </form>
+    </div>
 
     <!-- Post-Registration Profile Tips -->
     <div class="row g-3 mt-4" data-reveal>
@@ -177,6 +305,7 @@
 <button class="to-top" aria-label="Back to top"><i class="bi bi-arrow-up"></i></button>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="js/api.js"></script>
+<script src="js/biodata.js"></script>
 <script src="js/main.js"></script>
 <script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
 </body>

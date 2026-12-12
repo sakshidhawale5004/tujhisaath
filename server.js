@@ -344,6 +344,43 @@ function verifyToken(token) {
   }
 }
 
+const activeOtpChallenges = new Map();
+
+function normalizeMobileDigits(raw, countryCode) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  const ccDigits = String(countryCode || '').replace(/\D/g, '');
+  if (!digits) return { full: '', local: '' };
+  let local = digits;
+  if (ccDigits && digits.startsWith(ccDigits) && digits.length > 10) {
+    local = digits.slice(ccDigits.length);
+  } else if (digits.length > 10 && digits.startsWith('91')) {
+    local = digits.slice(2);
+  }
+  return { full: ccDigits ? ccDigits + local : digits, local };
+}
+
+function findUserByMobile(users, mobile, countryCode) {
+  const { full, local } = normalizeMobileDigits(mobile, countryCode);
+  if (!local || local.length < 7) return null;
+  return users.find(u => {
+    const uNorm = normalizeMobileDigits(u.mobile, u.countryCode || '+91');
+    return uNorm.local === local || (full && uNorm.full === full);
+  }) || null;
+}
+
+function hashOtp(cid, otp) {
+  return crypto.createHmac('sha256', SESSION_SECRET).update(`${cid}:${String(otp || '').trim()}`).digest('hex');
+}
+
+function pruneOtpChallenges() {
+  const now = Date.now();
+  for (const [cid, entry] of activeOtpChallenges.entries()) {
+    if (!entry || entry.exp < now || entry.attemptsLeft <= 0) {
+      activeOtpChallenges.delete(cid);
+    }
+  }
+}
+
 function parseCookies(req) {
   const raw = req.headers.cookie || '';
   const out = {};
@@ -547,6 +584,7 @@ const server = http.createServer(async (req, res) => {
           }
         }
         const idDocUrl = saveBase64Attachment(body.id_document_data, 'iddoc') || '';
+        const biodataDocUrl = saveBase64Attachment(body.biodata_document_data, 'biodata') || '';
 
         const profile = {
           profile_for: body.profile_for === 'groom' ? 'groom' : 'bride',
@@ -587,7 +625,10 @@ const server = http.createServer(async (req, res) => {
           photos: extraPhotos,
           id_type: String(body.id_type || ''),
           id_document_name: String(body.id_document_name || ''),
-          id_document_url: idDocUrl
+          id_document_url: idDocUrl,
+          biodata_source: String(body.biodata_source || 'manual'),
+          biodata_document_name: String(body.biodata_document_name || ''),
+          biodata_document_url: biodataDocUrl
         };
         profile.completionPct = calcCompletion(profile);
 
@@ -597,6 +638,7 @@ const server = http.createServer(async (req, res) => {
           id: 'usr_' + crypto.randomBytes(6).toString('hex'),
           username,
           email,
+          countryCode: String(body.country_code || '+91'),
           mobile: String(body.mobile || ''),
           role: 'user',
           status: requireApproval ? 'pending' : 'active',
@@ -642,6 +684,134 @@ const server = http.createServer(async (req, res) => {
           res,
           200,
           { ok: true, user: sanitizePrivateUser(user, false) },
+          { 'Set-Cookie': `ts_session=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${Math.round((exp - Date.now()) / 1000)}` }
+        );
+      }
+
+      if (req.method === 'POST' && pathname === '/api/auth/request-otp') {
+        const body = await readJsonBody(req);
+        if (body.website) return sendJson(res, 400, { ok: false, error: 'Spam check triggered.' });
+        pruneOtpChallenges();
+        const channel = body.channel === 'email' ? 'email' : 'mobile';
+        const countryCode = String(body.countryCode || '+91').trim();
+        let user = null;
+        let maskedTarget = '';
+        let prefill = {};
+
+        if (channel === 'email') {
+          const email = String(body.email || '').trim().toLowerCase();
+          if (!email || !email.includes('@')) {
+            return sendJson(res, 400, { ok: false, error: 'Please enter a valid email address.' });
+          }
+          user = db.users.find(u => u.email.toLowerCase() === email) || null;
+          maskedTarget = email;
+          prefill = { email };
+          if (!user) {
+            return sendJson(res, 404, { ok: false, notRegistered: true, prefill, error: 'No member profile found for this email. Create a free profile to continue.' });
+          }
+        } else {
+          const mobileRaw = String(body.mobile || '').trim();
+          const norm = normalizeMobileDigits(mobileRaw, countryCode);
+          if (!norm.local || norm.local.length < 7 || norm.local.length > 15) {
+            return sendJson(res, 400, { ok: false, error: 'Please enter a valid mobile number.' });
+          }
+          user = findUserByMobile(db.users, mobileRaw, countryCode);
+          maskedTarget = `${countryCode} ${norm.local}`;
+          prefill = { mobile: norm.local, countryCode };
+          if (!user) {
+            return sendJson(res, 404, { ok: false, notRegistered: true, prefill, error: 'No member profile found with this mobile number. Create a free profile to continue.' });
+          }
+        }
+
+        if (user.role === 'super_admin') {
+          return sendJson(res, 403, { ok: false, error: 'Super Admin accounts must sign in using "Login with Password".' });
+        }
+        if (user.status === 'deactivated') {
+          return sendJson(res, 403, { ok: false, error: 'Your account has been deactivated. Contact Tujhi Saath support.' });
+        }
+
+        const cid = crypto.randomBytes(12).toString('hex');
+        const otp = String(crypto.randomInt(100000, 1000000));
+        const exp = Date.now() + 5 * 60 * 1000;
+        activeOtpChallenges.set(cid, { uid: user.id, attemptsLeft: 5, exp });
+        const challengeToken = signToken({ cid, uid: user.id, channel, otpHash: hashOtp(cid, otp), exp });
+
+        return sendJson(res, 200, {
+          ok: true,
+          channel,
+          maskedTarget,
+          challengeToken,
+          expiresInSeconds: 300,
+          demoMode: true,
+          demoOtp: otp
+        });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/auth/verify-otp') {
+        const body = await readJsonBody(req);
+        pruneOtpChallenges();
+        const payload = verifyToken(String(body.challengeToken || ''));
+        const otp = String(body.otp || '').trim();
+        if (!payload || !payload.cid) {
+          return sendJson(res, 401, { ok: false, error: 'OTP session expired. Please request a new OTP.' });
+        }
+        const entry = activeOtpChallenges.get(payload.cid);
+        if (!entry || entry.exp < Date.now() || entry.attemptsLeft <= 0) {
+          activeOtpChallenges.delete(payload.cid);
+          return sendJson(res, 401, { ok: false, error: 'OTP expired or too many failed attempts. Please request a new OTP.' });
+        }
+
+        const candBuf = Buffer.from(hashOtp(payload.cid, otp), 'hex');
+        const expBuf = Buffer.from(payload.otpHash, 'hex');
+        if (candBuf.length !== expBuf.length || !crypto.timingSafeEqual(candBuf, expBuf)) {
+          entry.attemptsLeft -= 1;
+          if (entry.attemptsLeft <= 0) activeOtpChallenges.delete(payload.cid);
+          return sendJson(res, 401, { ok: false, error: `Invalid OTP. ${Math.max(0, entry.attemptsLeft)} attempt(s) remaining.` });
+        }
+
+        activeOtpChallenges.delete(payload.cid);
+        const user = db.users.find(u => u.id === payload.uid);
+        if (!user || user.role === 'super_admin') {
+          return sendJson(res, 403, { ok: false, error: 'Account cannot sign in via OTP.' });
+        }
+        if (user.status === 'deactivated') {
+          return sendJson(res, 403, { ok: false, error: 'Your account has been deactivated. Contact Tujhi Saath support.' });
+        }
+
+        const exp = Date.now() + 7 * 24 * 60 * 60 * 1000;
+        const token = signToken({ uid: user.id, role: user.role, exp });
+        return sendJson(
+          res,
+          200,
+          { ok: true, user: sanitizePrivateUser(user, false) },
+          { 'Set-Cookie': `ts_session=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${Math.round((exp - Date.now()) / 1000)}` }
+        );
+      }
+
+      if (req.method === 'POST' && pathname === '/api/auth/google') {
+        const body = await readJsonBody(req);
+        if (body.website) return sendJson(res, 400, { ok: false, error: 'Spam check triggered.' });
+        const email = String(body.email || '').trim().toLowerCase();
+        const name = String(body.name || '').trim();
+        if (!email || !email.includes('@')) {
+          return sendJson(res, 400, { ok: false, error: 'Please enter a valid Google email address.' });
+        }
+        const user = db.users.find(u => u.email.toLowerCase() === email) || null;
+        if (!user) {
+          return sendJson(res, 200, { ok: true, registered: false, email, name });
+        }
+        if (user.role === 'super_admin') {
+          return sendJson(res, 403, { ok: false, error: 'Super Admin accounts must sign in using "Login with Password".' });
+        }
+        if (user.status === 'deactivated') {
+          return sendJson(res, 403, { ok: false, error: 'Your account has been deactivated. Contact Tujhi Saath support.' });
+        }
+        const exp = Date.now() + 7 * 24 * 60 * 60 * 1000;
+        const token = signToken({ uid: user.id, role: user.role, exp });
+        return sendJson(
+          res,
+          200,
+          { ok: true, registered: true, user: sanitizePrivateUser(user, false) },
           { 'Set-Cookie': `ts_session=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${Math.round((exp - Date.now()) / 1000)}` }
         );
       }
@@ -825,10 +995,10 @@ const server = http.createServer(async (req, res) => {
         const fname = path.basename(pathname);
         const fpath = path.join(UPLOAD_DIR, fname);
         if (!fs.existsSync(fpath)) return sendJson(res, 404, { ok: false, error: 'File not found.' });
-        if (fname.startsWith('iddoc_')) {
+        if (fname.startsWith('iddoc_') || fname.startsWith('biodata_')) {
           const user = getSessionUser(req, db);
           if (!user || user.role !== 'super_admin') {
-            return sendJson(res, 403, { ok: false, error: 'ID documents are restricted to Super Admin.' });
+            return sendJson(res, 403, { ok: false, error: 'Private verification documents are restricted to Super Admin.' });
           }
         }
         const ext = path.extname(fname).toLowerCase();

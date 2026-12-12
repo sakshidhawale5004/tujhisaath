@@ -6,7 +6,7 @@
 
   const esc = s => window.TS_API.escapeHtml(s);
   let overview = null;
-  let activeIdBlobUrl = '';
+  let activeBlobUrls = [];
 
   document.addEventListener('DOMContentLoaded', async () => {
     await refreshOverview();
@@ -21,10 +21,10 @@
       });
     }
     document.getElementById('editUserModal')?.addEventListener('hidden.bs.modal', () => {
-      if (activeIdBlobUrl && activeIdBlobUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(activeIdBlobUrl);
-        activeIdBlobUrl = '';
-      }
+      activeBlobUrls.forEach(url => {
+        if (url && url.startsWith('blob:')) URL.revokeObjectURL(url);
+      });
+      activeBlobUrls = [];
     });
   });
 
@@ -188,20 +188,32 @@
     f.querySelector('[name="status"]').value = u.status || 'pending';
     f.querySelector('[name="verificationStatus"]').value = u.verificationStatus || 'pending';
     f.querySelector('[name="membershipPlan"]').value = u.membershipPlan || 'Basic';
-    if (activeIdBlobUrl && activeIdBlobUrl.startsWith('blob:')) {
-      URL.revokeObjectURL(activeIdBlobUrl);
-      activeIdBlobUrl = '';
-    }
+    activeBlobUrls.forEach(url => {
+      if (url && url.startsWith('blob:')) URL.revokeObjectURL(url);
+    });
+    activeBlobUrls = [];
     let resolvedDocUrl = p.id_document_url || '';
     if (resolvedDocUrl && window.TS_API.resolveUploadUrl) {
       resolvedDocUrl = await window.TS_API.resolveUploadUrl(resolvedDocUrl);
-      if (resolvedDocUrl.startsWith('blob:')) activeIdBlobUrl = resolvedDocUrl;
+      if (resolvedDocUrl.startsWith('blob:')) activeBlobUrls.push(resolvedDocUrl);
     }
     const docLink = resolvedDocUrl
       ? `<a href="${esc(resolvedDocUrl)}" target="_blank" rel="noopener" class="ms-2 fw-semibold">Inspect Uploaded ID</a>`
       : '';
+    let biodataHtml = '';
+    if (p.biodata_document_name || p.biodata_document_url) {
+      let resolvedBiodataUrl = p.biodata_document_url || '';
+      if (resolvedBiodataUrl && window.TS_API.resolveUploadUrl) {
+        resolvedBiodataUrl = await window.TS_API.resolveUploadUrl(resolvedBiodataUrl);
+        if (resolvedBiodataUrl.startsWith('blob:')) activeBlobUrls.push(resolvedBiodataUrl);
+      }
+      const bioLink = resolvedBiodataUrl
+        ? `<a href="${esc(resolvedBiodataUrl)}" target="_blank" rel="noopener" class="ms-2 fw-semibold">Inspect Biodata</a>`
+        : '';
+      biodataHtml = `<div class="mt-1"><strong>Uploaded Biodata:</strong> ${esc(p.biodata_document_name || 'Biodata Document')}${bioLink}</div>`;
+    }
     document.getElementById('adminIdVaultInfo').innerHTML =
-      `<strong>ID Verification Document:</strong> ${esc(p.id_type || 'Not provided')} — ${esc(p.id_document_name || 'N/A')}${docLink}`;
+      `<div><strong>ID Verification Document:</strong> ${esc(p.id_type || 'Not provided')} — ${esc(p.id_document_name || 'N/A')}${docLink}</div>${biodataHtml}`;
     bootstrap.Modal.getOrCreateInstance('#editUserModal').show();
   }
 

@@ -107,6 +107,7 @@
     initGenericForms();
     initRegister();
     initLogin();
+    initLoginModalTriggers();
     initPasswordToggles();
     if (window.TS_API && window.TS_API.STORAGE_KEY) {
       window.addEventListener('storage', e => {
@@ -527,7 +528,7 @@
     }));
   }
 
-  /* ---------- 6-Step Matrimony Registration ---------- */
+  /* ---------- Guided Onboarding + 6-Step Matrimony Registration ---------- */
   function initRegister() {
     const form = document.getElementById('regForm');
     if (!form) return;
@@ -535,6 +536,34 @@
     const sts = [...document.querySelectorAll('.stepper .st')];
     const bar = document.querySelector('.stepper .bar');
     let cur = 0;
+
+    // Onboarding state (Screenshots 2, 3, 4)
+    const step1El = document.getElementById('onboardStep1');
+    const step2El = document.getElementById('onboardStep2');
+    const formWrapEl = document.getElementById('regFormWrap');
+    const genderWrapEl = document.getElementById('genderRevealWrap');
+    const nextBtn = document.getElementById('onboardNextBtn');
+    const backBtn1 = document.getElementById('onboardBack1');
+    const proceedBtn = document.getElementById('onboardProceedBtn');
+    const biodataPanel = document.getElementById('biodataAiPanel');
+    const biodataDropzone = document.getElementById('biodataDropzone');
+    const biodataFileInput = document.getElementById('biodataFileInput');
+    const biodataStatusBox = document.getElementById('biodataStatusBox');
+    const togglePasteBtn = document.getElementById('toggleBiodataPasteBtn');
+    const pasteWrap = document.getElementById('biodataPasteWrap');
+    const pasteTextEl = document.getElementById('biodataPasteText');
+    const extractPasteBtn = document.getElementById('extractPasteBtn');
+
+    let selectedChoice = '';
+    let selectedCreatedBy = '';
+    let selectedGender = '';
+    let selectedOption = 'manual';
+    const biodataMeta = {
+      source: 'manual',
+      documentName: '',
+      documentData: '',
+      autofillCount: 0
+    };
 
     const show = (i, scroll = true) => {
       cur = i;
@@ -575,10 +604,11 @@
     pw2.addEventListener('input', chk);
 
     form.querySelectorAll('input[name=profile_for]').forEach(r => r.addEventListener('change', () => {
+      if (!r.checked) return;
       document.querySelectorAll('[data-who]').forEach(el => { el.textContent = r.value === 'bride' ? 'Bride' : 'Groom'; });
     }));
 
-    const fields = [...form.querySelectorAll('input:not([type=radio]):not([type=checkbox]):not(.hp),select,textarea')];
+    const fields = [...form.querySelectorAll('input:not([type=radio]):not([type=checkbox]):not([type=hidden]):not(.hp),select,textarea')];
     const pct = document.querySelector('.completion .progress-bar'), pctT = document.querySelector('.completion b');
     const upd = () => {
       const filled = fields.filter(f => f.type === 'file' ? f.files.length : f.value.trim()).length;
@@ -588,6 +618,242 @@
     };
     form.addEventListener('input', upd);
     form.addEventListener('change', upd);
+
+    // Pre-fill URL query parameters (e.g. from OTP unregistered handoff or Continue with Google)
+    const qs = new URLSearchParams(window.location.search);
+    if (qs.get('email')) {
+      const el = form.querySelector('input[name="email"]');
+      if (el) el.value = qs.get('email');
+    }
+    if (qs.get('name')) {
+      const el = form.querySelector('input[name="full_name"]');
+      if (el) el.value = qs.get('name');
+    }
+    if (qs.get('mobile')) {
+      const el = form.querySelector('input[name="mobile"]');
+      if (el) el.value = qs.get('mobile').replace(/\D/g, '').slice(-10);
+    }
+    if (qs.get('cc')) {
+      const el = form.querySelector('input[name="country_code"]');
+      if (el) el.value = qs.get('cc');
+    }
+    if (qs.get('via') === 'google') {
+      showToast('Google email verified — complete your matrimonial profile below.');
+    }
+
+    // Guided Onboarding Step 1 -> Step 2 -> Step 3 wiring
+    if (step1El && step2El && formWrapEl) {
+      const refreshStep1Button = () => {
+        const ready = Boolean(selectedChoice && selectedGender);
+        nextBtn.disabled = !ready;
+        nextBtn.classList.toggle('is-ready', ready);
+      };
+
+      const setGenderCard = (genderVal) => {
+        selectedGender = genderVal || '';
+        step1El.querySelectorAll('[data-gender-choice]').forEach(c => {
+          c.classList.toggle('active', c.dataset.genderChoice === selectedGender);
+        });
+        refreshStep1Button();
+      };
+
+      step1El.querySelectorAll('[data-pf-choice]').forEach(chip => {
+        chip.addEventListener('click', () => {
+          step1El.querySelectorAll('[data-pf-choice]').forEach(c => c.classList.remove('active'));
+          chip.classList.add('active');
+          selectedChoice = chip.dataset.pfChoice || '';
+          selectedCreatedBy = chip.dataset.createdBy || 'Self';
+          genderWrapEl?.classList.remove('d-none');
+          const autoGender = chip.dataset.autoGender || '';
+          if (autoGender) setGenderCard(autoGender);
+          else refreshStep1Button();
+        });
+      });
+
+      step1El.querySelectorAll('[data-gender-choice]').forEach(card => {
+        card.addEventListener('click', () => setGenderCard(card.dataset.genderChoice));
+      });
+
+      nextBtn?.addEventListener('click', () => {
+        if (!selectedChoice || !selectedGender) return;
+        step1El.classList.add('d-none');
+        step2El.classList.remove('d-none');
+        try { history.replaceState(null, '', window.location.pathname + window.location.search + '#registration-option'); } catch (e) {}
+        step2El.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      });
+
+      backBtn1?.addEventListener('click', () => {
+        step2El.classList.add('d-none');
+        step1El.classList.remove('d-none');
+        try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+        step1El.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      });
+
+      step2El.querySelectorAll('[data-reg-option]').forEach(opt => {
+        opt.addEventListener('click', () => {
+          step2El.querySelectorAll('[data-reg-option]').forEach(o => o.classList.remove('active'));
+          opt.classList.add('active');
+          selectedOption = opt.dataset.regOption === 'biodata' ? 'biodata' : 'manual';
+          biodataPanel?.classList.toggle('d-none', selectedOption !== 'biodata');
+        });
+      });
+
+      const applyAutofillToForm = (parsed) => {
+        form.querySelectorAll('.autofilled-field').forEach(el => el.classList.remove('autofilled-field'));
+        let count = 0;
+        const matchedLabels = [];
+        const labelMap = {
+          full_name: 'Name', dob: 'DOB', height: 'Height', marital_status: 'Marital Status',
+          mother_tongue: 'Mother Tongue', diet: 'Diet', city: 'City', state: 'State',
+          religion: 'Religion', caste: 'Caste', gotra: 'Gotra', rashi: 'Rashi',
+          education: 'Education', degree: 'Degree', occupation: 'Occupation',
+          company: 'Company', income: 'Income', father_name: 'Father', mother_name: 'Mother',
+          native_place: 'Native Place', email: 'Email', mobile: 'Mobile'
+        };
+        Object.entries(parsed || {}).forEach(([field, val]) => {
+          if (val === undefined || val === null || String(val).trim() === '') return;
+          const el = form.querySelector(`[name="${field}"]`);
+          if (!el) return;
+          el.value = String(val);
+          if (el.value === String(val)) {
+            el.classList.add('autofilled-field');
+            count++;
+            if (labelMap[field]) matchedLabels.push(labelMap[field]);
+          }
+        });
+        biodataMeta.autofillCount = count;
+        if (count > 0) biodataMeta.source = 'ai_autofill';
+        upd();
+        return { count, matchedLabels };
+      };
+
+      const showBiodataStatus = (html, isError) => {
+        if (!biodataStatusBox) return;
+        biodataStatusBox.classList.remove('d-none');
+        biodataStatusBox.innerHTML = `<div class="alert ${isError ? 'alert-warning' : 'alert-success'} py-2 px-3 mb-0 small">${html}</div>`;
+      };
+
+      const processBiodataFile = async (file) => {
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) {
+          showBiodataStatus('File exceeds 5 MB limit. Please upload a smaller PDF or image.', true);
+          return;
+        }
+        biodataMeta.documentName = file.name;
+        biodataMeta.source = 'ai_autofill';
+        showBiodataStatus('<span class="spinner-border spinner-border-sm me-2"></span>Analyzing biodata for AI autofill...', false);
+
+        if (file.type === 'application/pdf' || file.type.startsWith('image/')) {
+          biodataMeta.documentData = await fileToCompactDataUrl(file, false);
+        } else {
+          biodataMeta.documentData = '';
+        }
+
+        if (!window.TS_BIODATA) {
+          showBiodataStatus(`Attached <strong>${esc(file.name)}</strong>. Click Proceed to review and complete your profile.`, false);
+          return;
+        }
+
+        try {
+          const res = await window.TS_BIODATA.extractTextFromFile(file, msg => {
+            showBiodataStatus(`<span class="spinner-border spinner-border-sm me-2"></span>${esc(msg)}`, false);
+          });
+          const parsed = window.TS_BIODATA.parseBiodataText(res.text || '');
+          const { count, matchedLabels } = applyAutofillToForm(parsed);
+          if (count > 0) {
+            const tags = matchedLabels.slice(0, 6).map(l => `<span class="badge text-bg-light border me-1">${esc(l)}</span>`).join('');
+            showBiodataStatus(
+              `<i class="bi bi-stars me-1"></i><strong>${count} field(s) auto-filled</strong> from ${esc(file.name)}!<div class="mt-1">${tags}</div>`,
+              false
+            );
+          } else {
+            showBiodataStatus(
+              `<i class="bi bi-paperclip me-1"></i>Attached <strong>${esc(file.name)}</strong>. Automatic text could not be extracted from this file — you can paste biodata text below for instant autofill, or click <strong>Proceed</strong> to enter details.`,
+              true
+            );
+          }
+        } catch (err) {
+          showBiodataStatus(
+            `Attached <strong>${esc(file.name)}</strong>. You can paste biodata text below or click <strong>Proceed</strong> to enter details.`,
+            true
+          );
+        }
+      };
+
+      biodataDropzone?.addEventListener('click', () => biodataFileInput?.click());
+      biodataDropzone?.addEventListener('dragover', e => {
+        e.preventDefault();
+        biodataDropzone.classList.add('dragover');
+      });
+      biodataDropzone?.addEventListener('dragleave', () => biodataDropzone.classList.remove('dragover'));
+      biodataDropzone?.addEventListener('drop', e => {
+        e.preventDefault();
+        biodataDropzone.classList.remove('dragover');
+        if (e.dataTransfer?.files?.[0]) processBiodataFile(e.dataTransfer.files[0]);
+      });
+      biodataFileInput?.addEventListener('change', () => {
+        if (biodataFileInput.files?.[0]) processBiodataFile(biodataFileInput.files[0]);
+      });
+
+      togglePasteBtn?.addEventListener('click', () => {
+        pasteWrap?.classList.toggle('d-none');
+      });
+
+      extractPasteBtn?.addEventListener('click', () => {
+        const raw = (pasteTextEl?.value || '').trim();
+        if (!raw || !window.TS_BIODATA) {
+          showToast('Please paste some biodata text first.', true);
+          return;
+        }
+        const parsed = window.TS_BIODATA.parseBiodataText(raw);
+        const { count, matchedLabels } = applyAutofillToForm(parsed);
+        if (count > 0) {
+          const tags = matchedLabels.slice(0, 6).map(l => `<span class="badge text-bg-light border me-1">${esc(l)}</span>`).join('');
+          showBiodataStatus(`<i class="bi bi-stars me-1"></i><strong>${count} field(s) auto-filled</strong> from pasted text!<div class="mt-1">${tags}</div>`, false);
+        } else {
+          showBiodataStatus('Could not detect labeled fields (try lines like "Name: ...", "DOB: ...", "City: ...").', true);
+        }
+      });
+
+      proceedBtn?.addEventListener('click', () => {
+        if (selectedOption === 'biodata' && !biodataMeta.documentName && biodataMeta.autofillCount === 0) {
+          showToast('Please upload your biodata or paste biodata text, or choose "Enter details manually".', true);
+          biodataDropzone?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          return;
+        }
+
+        // Sync selected gender & created_by into #regForm
+        const targetRadio = form.querySelector(`input[name="profile_for"][value="${selectedGender}"]`);
+        if (targetRadio) {
+          targetRadio.checked = true;
+          targetRadio.dispatchEvent(new Event('change'));
+        }
+        const cbSel = form.querySelector('select[name="created_by"]');
+        if (cbSel && selectedCreatedBy) cbSel.value = selectedCreatedBy;
+
+        const sumWhoEl = document.getElementById('regSummaryWho');
+        if (sumWhoEl) sumWhoEl.textContent = selectedChoice || 'Myself';
+        const afBadge = document.getElementById('regAutofillBadge');
+        const afCount = document.getElementById('regAutofillCount');
+        if (afBadge && afCount) {
+          afBadge.classList.toggle('d-none', biodataMeta.autofillCount <= 0);
+          afCount.textContent = String(biodataMeta.autofillCount);
+        }
+
+        step2El.classList.add('d-none');
+        formWrapEl.classList.remove('d-none');
+        try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+        upd();
+        show(0, true);
+      });
+
+      document.getElementById('regChangeSetupBtn')?.addEventListener('click', () => {
+        formWrapEl.classList.add('d-none');
+        step1El.classList.remove('d-none');
+        step1El.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      });
+    }
+
     upd();
 
     form.querySelectorAll('input[type=file][data-preview]').forEach(inp => {
@@ -621,6 +887,10 @@
       try {
         const fd = new FormData(form);
         const payload = Object.fromEntries(fd.entries());
+        payload.biodata_source = biodataMeta.source;
+        if (biodataMeta.documentName) payload.biodata_document_name = biodataMeta.documentName;
+        if (biodataMeta.documentData) payload.biodata_document_data = biodataMeta.documentData;
+
         const profInp = form.querySelector('input[name="profile_photo"]');
         if (profInp && profInp.files[0]) payload.profile_photo_data = await fileToCompactDataUrl(profInp.files[0], true);
         const multiInp = form.querySelector('input[name="photos[]"]');
@@ -647,57 +917,465 @@
     show(0, false);
   }
 
-  /* ---------- Login & Forgot Password ---------- */
+  /* ---------- Login & Welcome Back Auth Experience ---------- */
+  const GOOGLE_SVG =
+    '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">' +
+    '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>' +
+    '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>' +
+    '<path fill="#FBBC05" d="M10.53 28.59a14.5 14.5 0 0 1 0-9.18l-7.98-6.19a24.01 24.01 0 0 0 0 21.56l7.98-6.19z"/>' +
+    '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>' +
+    '</svg>';
+
+  function bindPasswordToggleIn(scope) {
+    scope.querySelectorAll('.pw-toggle').forEach(b => {
+      if (b.dataset.bound) return;
+      b.dataset.bound = '1';
+      b.addEventListener('click', () => {
+        const i = b.parentElement.querySelector('input');
+        if (!i) return;
+        i.type = i.type === 'password' ? 'text' : 'password';
+        b.innerHTML = i.type === 'password' ? '<i class="bi bi-eye"></i>' : '<i class="bi bi-eye-slash"></i>';
+      });
+    });
+  }
+
+  function mountWelcomeAuth(mountEl, opts = {}) {
+    if (!mountEl) return null;
+    const uid = opts.uidPrefix || 'auth';
+    const isModal = Boolean(opts.isModal);
+    const onForgot = typeof opts.onForgot === 'function' ? opts.onForgot : null;
+
+    mountEl.innerHTML = `
+      ${isModal ? '<button type="button" class="welcome-close-btn" data-bs-dismiss="modal" aria-label="Close"><i class="bi bi-x-lg"></i></button>' : ''}
+      <div class="text-center mb-3">
+        <img src="assets/logo.png" alt="Tujhi Saath" height="46" class="mb-2">
+        <h3 class="mb-1 fw-bold" data-auth-title>Welcome back</h3>
+        <p class="text-muted small mb-0" data-auth-sub>Enter your details to continue</p>
+      </div>
+
+      <!-- VIEW 1: Mobile OTP (Primary) -->
+      <div data-auth-pane="mobile">
+        <form data-mobile-otp-form novalidate>
+          <div class="hp-field" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+          <div class="auth-phone-row mb-3">
+            <select name="countryCode" class="form-select auth-cc-select" aria-label="Country code">
+              <option value="+91" selected>+91</option>
+              <option value="+1">+1</option>
+              <option value="+44">+44</option>
+              <option value="+971">+971</option>
+              <option value="+61">+61</option>
+              <option value="+65">+65</option>
+            </select>
+            <input name="mobile" type="tel" inputmode="numeric" class="form-control" placeholder="Mobile no." required autocomplete="tel-national">
+          </div>
+          <button type="submit" class="btn-otp-submit" data-otp-btn>Get OTP</button>
+          <div class="mt-2 d-none" data-unreg-box="mobile"></div>
+        </form>
+        <div class="text-center mt-3">
+          <button type="button" class="auth-link-btn" data-switch-view="password">Login with Password</button>
+        </div>
+        <div class="auth-or"><span>Or</span></div>
+        <div class="d-grid gap-2">
+          <button type="button" class="btn-social-pill" data-switch-view="google">${GOOGLE_SVG}<span>Continue with Google</span></button>
+          <button type="button" class="btn-social-pill" data-switch-view="email"><i class="bi bi-envelope-fill text-dark"></i><span>Continue with Email</span></button>
+        </div>
+      </div>
+
+      <!-- VIEW 2: Verify OTP (Mobile or Email) -->
+      <div data-auth-pane="otp" class="d-none">
+        <button type="button" class="auth-link-btn p-0 mb-3" data-otp-back><i class="bi bi-arrow-left me-1"></i>Change <span data-otp-chan-label>number</span></button>
+        <div class="small text-muted mb-2">Enter the 6-digit OTP sent to <strong class="text-dark" data-otp-target></strong></div>
+        <div class="otp-demo-pill d-none mb-3" data-otp-demo></div>
+        <form data-verify-otp-form novalidate>
+          <div class="mb-3">
+            <input name="otp" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" class="form-control text-center fw-bold fs-5" style="letter-spacing:0.32em;" placeholder="••••••" required autocomplete="one-time-code">
+            <div class="invalid-feedback">Please enter the 6-digit OTP.</div>
+          </div>
+          <button type="submit" class="btn btn-ts w-100">Verify &amp; Continue</button>
+        </form>
+        <div class="d-flex justify-content-between align-items-center mt-3 small">
+          <button type="button" class="auth-link-btn p-0" data-resend-otp>Resend OTP</button>
+          <button type="button" class="auth-link-btn p-0" data-switch-view="password">Login with Password</button>
+        </div>
+      </div>
+
+      <!-- VIEW 3: Email OTP -->
+      <div data-auth-pane="email" class="d-none">
+        <button type="button" class="auth-link-btn p-0 mb-3" data-switch-view="mobile"><i class="bi bi-arrow-left me-1"></i>Back to Mobile OTP</button>
+        <form data-email-otp-form novalidate>
+          <div class="hp-field" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+          <div class="mb-3">
+            <label class="form-label">Email Address</label>
+            <input name="email" type="email" class="form-control" placeholder="you@example.com" required autocomplete="email">
+            <div class="invalid-feedback">Please enter a valid email address.</div>
+          </div>
+          <button type="submit" class="btn btn-ts w-100">Get Email OTP</button>
+          <div class="mt-2 d-none" data-unreg-box="email"></div>
+        </form>
+        <div class="text-center mt-3">
+          <button type="button" class="auth-link-btn" data-switch-view="password">Or login with password</button>
+        </div>
+      </div>
+
+      <!-- VIEW 4: Continue with Google -->
+      <div data-auth-pane="google" class="d-none">
+        <button type="button" class="auth-link-btn p-0 mb-3" data-switch-view="mobile"><i class="bi bi-arrow-left me-1"></i>Back to all options</button>
+        <div class="p-3 rounded-4 bg-light border small mb-3 d-flex align-items-center gap-2">
+          ${GOOGLE_SVG}
+          <span>Sign in with your Google email, or continue directly into registration with your email pre-filled.</span>
+        </div>
+        <form data-google-form novalidate>
+          <div class="hp-field" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+          <div class="mb-3">
+            <label class="form-label">Google Email *</label>
+            <input name="email" type="email" class="form-control" placeholder="name@gmail.com" required autocomplete="email">
+            <div class="invalid-feedback">Enter a valid Google email address.</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Full Name (optional)</label>
+            <input name="name" type="text" class="form-control" placeholder="Your full name">
+          </div>
+          <button type="submit" class="btn btn-ts w-100">${GOOGLE_SVG} <span class="ms-2">Continue with Google</span></button>
+        </form>
+      </div>
+
+      <!-- VIEW 5: Password Login (Member & Super Admin) -->
+      <div data-auth-pane="password" class="d-none">
+        <button type="button" class="auth-link-btn p-0 mb-2" data-switch-view="mobile"><i class="bi bi-arrow-left me-1"></i>Use Mobile OTP instead</button>
+        <form data-pw-login-form novalidate>
+          <div class="seg mb-3">
+            <input type="radio" name="role" id="${uid}_rU" value="user" checked><label for="${uid}_rU"><i class="bi bi-person me-1"></i>Member</label>
+            <input type="radio" name="role" id="${uid}_rA" value="admin"><label for="${uid}_rA"><i class="bi bi-shield-lock me-1"></i>Super Admin</label>
+          </div>
+          <div class="alert alert-warning small py-2 d-none" data-role-note><i class="bi bi-shield-exclamation me-1"></i>Restricted Super Admin portal. Role verified securely.</div>
+          <div class="hp-field" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+          <div class="mb-3"><label class="form-label">Email or username</label><input name="login" class="form-control" required autocomplete="username"><div class="invalid-feedback">Please enter your email or username.</div></div>
+          <div class="mb-2"><label class="form-label">Password</label><div class="position-relative"><input name="password" type="password" class="form-control" required autocomplete="current-password"><button type="button" class="pw-toggle" aria-label="Show password"><i class="bi bi-eye"></i></button></div><div class="invalid-feedback">Password is required.</div></div>
+          <div class="d-flex justify-content-between align-items-center mb-3 small">
+            <div class="form-check"><input class="form-check-input" type="checkbox" id="${uid}_rem"><label class="form-check-label" for="${uid}_rem">Remember me</label></div>
+            <a href="#" data-auth-forgot>Forgot password?</a>
+          </div>
+          <button type="submit" class="btn btn-ts w-100"><i class="bi bi-box-arrow-in-right me-2"></i>Login</button>
+          <div class="mt-3 p-2 px-3 rounded-4 bg-light border small d-flex align-items-center justify-content-between gap-2">
+            <span class="text-muted"><i class="bi bi-magic me-1"></i>Preview Desk:</span>
+            <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2" data-demo-login="admin">Fill Super Admin</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- VIEW 6: Forgot Password (used inside modal) -->
+      <div data-auth-pane="forgot" class="d-none">
+        <button type="button" class="auth-link-btn p-0 mb-2" data-switch-view="password"><i class="bi bi-arrow-left me-1"></i>Back to password login</button>
+        <form data-modal-forgot-form novalidate>
+          <div class="mb-3"><label class="form-label">Registered Email *</label><input type="email" name="email" class="form-control" required><div class="invalid-feedback">Valid email required.</div></div>
+          <div class="mb-3"><label class="form-label">New Password (optional instant reset)</label><input type="password" name="newPassword" class="form-control" minlength="8" placeholder="8+ characters"></div>
+          <button type="submit" class="btn btn-ts w-100">Reset Password</button>
+        </form>
+      </div>
+
+      <p class="text-center small text-muted mt-3 mb-0">New to Tujhi Saath? <a href="register.html" class="fw-semibold text-decoration-none">Create a free profile</a></p>
+    `;
+
+    bindPasswordToggleIn(mountEl);
+
+    const panes = [...mountEl.querySelectorAll('[data-auth-pane]')];
+    const titleEl = mountEl.querySelector('[data-auth-title]');
+    const subEl = mountEl.querySelector('[data-auth-sub]');
+    let lastOtpPayload = null;
+    let challengeToken = '';
+
+    function setView(viewName) {
+      panes.forEach(p => p.classList.toggle('d-none', p.dataset.authPane !== viewName));
+      if (viewName === 'mobile') {
+        titleEl.textContent = 'Welcome back';
+        subEl.textContent = 'Enter your details to continue';
+      } else if (viewName === 'otp') {
+        titleEl.textContent = 'Verify OTP';
+        subEl.textContent = 'Enter the verification code to sign in';
+      } else if (viewName === 'email') {
+        titleEl.textContent = 'Continue with Email';
+        subEl.textContent = 'Receive a one-time login code on your email';
+      } else if (viewName === 'google') {
+        titleEl.textContent = 'Continue with Google';
+        subEl.textContent = 'Quick sign-in with your Google email';
+      } else if (viewName === 'password') {
+        const isAdmin = mountEl.querySelector(`#${uid}_rA`)?.checked;
+        titleEl.textContent = isAdmin ? 'Super Admin Login' : 'Member Login';
+        subEl.textContent = 'Welcome back — access your profile & verified matches';
+      } else if (viewName === 'forgot') {
+        titleEl.textContent = 'Account Recovery';
+        subEl.textContent = 'Reset your password using your registered email';
+      }
+    }
+
+    mountEl.querySelectorAll('[data-switch-view]').forEach(btn => {
+      btn.addEventListener('click', () => setView(btn.dataset.switchView));
+    });
+
+    // Mobile OTP input readiness & submission
+    const mobForm = mountEl.querySelector('[data-mobile-otp-form]');
+    const mobInput = mobForm.querySelector('input[name="mobile"]');
+    const ccSelect = mobForm.querySelector('select[name="countryCode"]');
+    const otpBtn = mobForm.querySelector('[data-otp-btn]');
+    const mobUnreg = mobForm.querySelector('[data-unreg-box="mobile"]');
+
+    const updateOtpReady = () => {
+      const digits = mobInput.value.replace(/\D/g, '');
+      const need = ccSelect.value === '+91' ? 10 : 7;
+      otpBtn.classList.toggle('is-ready', digits.length >= need);
+    };
+    mobInput.addEventListener('input', () => {
+      mobUnreg.classList.add('d-none');
+      updateOtpReady();
+    });
+    ccSelect.addEventListener('change', updateOtpReady);
+
+    async function dispatchOtpRequest(payload, unregBox) {
+      unregBox.classList.add('d-none');
+      const res = await window.TS_API.requestOtp(payload);
+      lastOtpPayload = payload;
+      challengeToken = res.challengeToken;
+      mountEl.querySelector('[data-otp-target]').textContent = res.maskedTarget;
+      mountEl.querySelector('[data-otp-chan-label]').textContent = payload.channel === 'email' ? 'email' : 'number';
+      const demoEl = mountEl.querySelector('[data-otp-demo]');
+      if (res.demoMode && res.demoOtp) {
+        demoEl.classList.remove('d-none');
+        demoEl.innerHTML =
+          `<div class="d-flex justify-content-between align-items-center gap-2">` +
+          `<span><i class="bi bi-shield-check text-warning me-1"></i>Preview OTP: <strong>${esc(res.demoOtp)}</strong></span>` +
+          `<button type="button" class="btn btn-link btn-sm p-0 fw-semibold text-decoration-none" data-fill-otp="${esc(res.demoOtp)}">Auto-fill</button>` +
+          `</div>`;
+        demoEl.querySelector('[data-fill-otp]')?.addEventListener('click', e => {
+          mountEl.querySelector('[data-verify-otp-form] input[name="otp"]').value = e.currentTarget.dataset.fillOtp;
+        });
+      } else {
+        demoEl.classList.add('d-none');
+      }
+      setView('otp');
+      mountEl.querySelector('[data-verify-otp-form] input[name="otp"]').focus();
+    }
+
+    mobForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (mobForm.querySelector('.hp-field input')?.value) return;
+      const digits = mobInput.value.replace(/\D/g, '');
+      if (digits.length < 7) {
+        showToast('Please enter a valid mobile number.', true);
+        mobInput.focus();
+        return;
+      }
+      otpBtn.disabled = true;
+      try {
+        await dispatchOtpRequest({ channel: 'mobile', countryCode: ccSelect.value, mobile: digits }, mobUnreg);
+        showToast('OTP generated! Enter the 6-digit code to continue.');
+      } catch (err) {
+        if (err.notRegistered) {
+          const qs = new URLSearchParams({ mobile: digits, cc: ccSelect.value }).toString();
+          mobUnreg.innerHTML =
+            `<div class="alert alert-warning small py-2 mb-0">` +
+            `<div>${esc(err.message)}</div>` +
+            `<a href="register.html?${qs}" class="btn btn-sm btn-ts mt-2 w-100">Create Profile with This Number</a>` +
+            `</div>`;
+          mobUnreg.classList.remove('d-none');
+        } else {
+          showToast(err.message || 'Could not send OTP.', true);
+        }
+      } finally {
+        otpBtn.disabled = false;
+      }
+    });
+
+    // Email OTP form
+    const emailOtpForm = mountEl.querySelector('[data-email-otp-form]');
+    const emailUnreg = emailOtpForm.querySelector('[data-unreg-box="email"]');
+    emailOtpForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (emailOtpForm.querySelector('.hp-field input')?.value) return;
+      if (!emailOtpForm.checkValidity()) { emailOtpForm.classList.add('was-validated'); return; }
+      const email = emailOtpForm.querySelector('input[name="email"]').value.trim();
+      try {
+        await dispatchOtpRequest({ channel: 'email', email }, emailUnreg);
+        showToast('Email OTP generated! Check the code below to continue.');
+      } catch (err) {
+        if (err.notRegistered) {
+          const qs = new URLSearchParams({ email }).toString();
+          emailUnreg.innerHTML =
+            `<div class="alert alert-warning small py-2 mb-0">` +
+            `<div>${esc(err.message)}</div>` +
+            `<a href="register.html?${qs}" class="btn btn-sm btn-ts mt-2 w-100">Register Free with This Email</a>` +
+            `</div>`;
+          emailUnreg.classList.remove('d-none');
+        } else {
+          showToast(err.message || 'Could not send Email OTP.', true);
+        }
+      }
+    });
+
+    // Verify OTP form
+    const verifyForm = mountEl.querySelector('[data-verify-otp-form]');
+    verifyForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!verifyForm.checkValidity()) { verifyForm.classList.add('was-validated'); return; }
+      const otp = verifyForm.querySelector('input[name="otp"]').value.trim();
+      try {
+        const res = await window.TS_API.verifyOtp({ challengeToken, otp });
+        showToast('Signed in successfully! Redirecting...');
+        setTimeout(() => {
+          window.location.href = res.user.role === 'super_admin' ? 'admin.html' : 'dashboard.html';
+        }, 450);
+      } catch (err) {
+        showToast(err.message || 'OTP verification failed.', true);
+      }
+    });
+
+    mountEl.querySelector('[data-otp-back]')?.addEventListener('click', () => {
+      setView(lastOtpPayload && lastOtpPayload.channel === 'email' ? 'email' : 'mobile');
+    });
+
+    mountEl.querySelector('[data-resend-otp]')?.addEventListener('click', async () => {
+      if (!lastOtpPayload) return;
+      try {
+        await dispatchOtpRequest(lastOtpPayload, lastOtpPayload.channel === 'email' ? emailUnreg : mobUnreg);
+        showToast('A fresh OTP has been issued.');
+      } catch (err) {
+        showToast(err.message || 'Could not resend OTP.', true);
+      }
+    });
+
+    // Google Continue form
+    const googleForm = mountEl.querySelector('[data-google-form]');
+    googleForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (googleForm.querySelector('.hp-field input')?.value) return;
+      if (!googleForm.checkValidity()) { googleForm.classList.add('was-validated'); return; }
+      const fd = new FormData(googleForm);
+      const email = String(fd.get('email') || '').trim();
+      const name = String(fd.get('name') || '').trim();
+      try {
+        const res = await window.TS_API.googleAuth({ email, name });
+        if (res.registered && res.user) {
+          showToast('Signed in with Google! Redirecting...');
+          setTimeout(() => { window.location.href = 'dashboard.html'; }, 450);
+        } else {
+          showToast('Email verified! Complete your profile setup.');
+          const qs = new URLSearchParams({ email, name, via: 'google' }).toString();
+          setTimeout(() => { window.location.href = 'register.html?' + qs; }, 450);
+        }
+      } catch (err) {
+        showToast(err.message || 'Google sign-in failed.', true);
+      }
+    });
+
+    // Password login form (Member & Super Admin)
+    const pwForm = mountEl.querySelector('[data-pw-login-form]');
+    const roleNote = pwForm.querySelector('[data-role-note]');
+    pwForm.querySelectorAll('input[name="role"]').forEach(r => r.addEventListener('change', () => {
+      const admin = r.value === 'admin' && r.checked;
+      titleEl.textContent = admin ? 'Super Admin Login' : 'Member Login';
+      roleNote.classList.toggle('d-none', !admin);
+    }));
+
+    pwForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const hp = pwForm.querySelector('.hp-field input');
+      if (hp && hp.value) return;
+      if (!pwForm.checkValidity()) { pwForm.classList.add('was-validated'); return; }
+      const fd = new FormData(pwForm);
+      try {
+        const res = await window.TS_API.login({
+          login: fd.get('login'),
+          password: fd.get('password'),
+          role: fd.get('role'),
+          remember: !!pwForm.querySelector(`#${uid}_rem`)?.checked
+        });
+        showToast('Signed in successfully! Redirecting...');
+        setTimeout(() => {
+          window.location.href = res.user.role === 'super_admin' ? 'admin.html' : 'dashboard.html';
+        }, 450);
+      } catch (err) {
+        showToast(err.message || 'Invalid credentials.', true);
+      }
+    });
+
+    pwForm.querySelectorAll('[data-demo-login="admin"]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const admRadio = pwForm.querySelector(`#${uid}_rA`);
+        if (admRadio) {
+          admRadio.checked = true;
+          admRadio.dispatchEvent(new Event('change'));
+        }
+        pwForm.querySelector('input[name="login"]').value = 'admin@tujhisaath.com';
+        pwForm.querySelector('input[name="password"]').value = 'Admin@Tujhi2026';
+      });
+    });
+
+    mountEl.querySelector('[data-auth-forgot]')?.addEventListener('click', e => {
+      e.preventDefault();
+      if (onForgot) onForgot();
+      else setView('forgot');
+    });
+
+    // Modal Forgot Password handler
+    const modalForgotForm = mountEl.querySelector('[data-modal-forgot-form]');
+    modalForgotForm?.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!modalForgotForm.checkValidity()) { modalForgotForm.classList.add('was-validated'); return; }
+      const fd = new FormData(modalForgotForm);
+      try {
+        const res = await window.TS_API.forgotPassword({
+          email: fd.get('email'),
+          newPassword: fd.get('newPassword') || ''
+        });
+        showToast(res.message || 'Reset request sent.');
+        modalForgotForm.reset();
+        setView('password');
+      } catch (err) {
+        showToast(err.message || 'Unable to process reset.', true);
+      }
+    });
+
+    // Honor initial view / role
+    if (opts.initialRole === 'admin') {
+      const admRadio = pwForm.querySelector(`#${uid}_rA`);
+      if (admRadio) {
+        admRadio.checked = true;
+        admRadio.dispatchEvent(new Event('change'));
+      }
+      setView('password');
+    } else if (opts.initialView) {
+      setView(opts.initialView);
+    } else {
+      setView('mobile');
+    }
+
+    return { setView };
+  }
+
   function initLogin() {
     const inner = document.querySelector('.auth-inner');
-    if (!inner) return;
-    document.querySelectorAll('[data-flip]').forEach(b => b.addEventListener('click', e => {
-      e.preventDefault();
-      inner.classList.toggle('show-back');
-    }));
-    document.querySelectorAll('input[name=role]').forEach(r => r.addEventListener('change', () => {
-      const admin = r.value === 'admin' && r.checked;
-      document.querySelector('[data-role-title]').textContent = admin ? 'Super Admin Login' : 'Member Login';
-      document.querySelector('[data-role-note]').classList.toggle('d-none', !admin);
-    }));
-
-    const loginForm = document.getElementById('loginForm');
-    if (loginForm) {
-      loginForm.addEventListener('submit', async e => {
-        e.preventDefault();
-        const hp = loginForm.querySelector('.hp-field input');
-        if (hp && hp.value) return;
-        if (!loginForm.checkValidity()) { loginForm.classList.add('was-validated'); return; }
-        const fd = new FormData(loginForm);
-        try {
-          const res = await window.TS_API.login({
-            login: fd.get('login'),
-            password: fd.get('password'),
-            role: fd.get('role'),
-            remember: !!loginForm.querySelector('#rem')?.checked
-          });
-          showToast('Signed in successfully! Redirecting...');
-          setTimeout(() => {
-            window.location.href = res.user.role === 'super_admin' ? 'admin.html' : 'dashboard.html';
-          }, 500);
-        } catch (err) {
-          showToast(err.message || 'Invalid credentials.', true);
-        }
-      });
-
-      document.querySelectorAll('[data-demo-login]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          if (btn.dataset.demoLogin !== 'admin') return;
-          document.getElementById('rA').checked = true;
-          document.getElementById('rA').dispatchEvent(new Event('change'));
-          loginForm.querySelector('input[name="login"]').value = 'admin@tujhisaath.com';
-          loginForm.querySelector('input[name="password"]').value = 'Admin@Tujhi2026';
-        });
+    const mount = document.getElementById('loginWidgetMount');
+    if (mount) {
+      const qs = new URLSearchParams(window.location.search);
+      const initialRole = qs.get('role') === 'admin' ? 'admin' : 'user';
+      const initialView = qs.get('mode') === 'password' || initialRole === 'admin' ? 'password' : 'mobile';
+      mountWelcomeAuth(mount, {
+        uidPrefix: 'page',
+        isModal: false,
+        initialRole,
+        initialView,
+        onForgot: inner ? () => inner.classList.add('show-back') : null
       });
     }
 
+    if (inner) {
+      document.querySelectorAll('[data-flip]').forEach(b => b.addEventListener('click', e => {
+        e.preventDefault();
+        inner.classList.toggle('show-back');
+      }));
+    }
+
     const forgotForm = document.getElementById('forgotForm');
-    if (forgotForm) {
+    if (forgotForm && inner) {
       forgotForm.addEventListener('submit', async e => {
         e.preventDefault();
         if (!forgotForm.checkValidity()) { forgotForm.classList.add('was-validated'); return; }
@@ -715,6 +1393,52 @@
         }
       });
     }
+  }
+
+  function initLoginModalTriggers() {
+    const pageFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    if (pageFile === 'login.html') return;
+
+    function ensureLoginModal() {
+      let modalEl = document.getElementById('tsLoginModal');
+      if (!modalEl) {
+        modalEl = document.createElement('div');
+        modalEl.className = 'modal fade ts-login-modal';
+        modalEl.id = 'tsLoginModal';
+        modalEl.tabIndex = -1;
+        modalEl.setAttribute('aria-hidden', 'true');
+        modalEl.innerHTML =
+          '<div class="modal-dialog modal-dialog-centered" style="max-width:440px">' +
+          '  <div class="modal-content">' +
+          '    <div class="welcome-auth-card" id="tsLoginModalMount"></div>' +
+          '  </div>' +
+          '</div>';
+        document.body.appendChild(modalEl);
+        mountWelcomeAuth(modalEl.querySelector('#tsLoginModalMount'), {
+          uidPrefix: 'modal',
+          isModal: true
+        });
+      }
+      return modalEl;
+    }
+
+    document.addEventListener('click', e => {
+      const link = e.target.closest('a[href="login.html"], [data-open-login]');
+      if (!link) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      // Only intercept modal triggers from navbar, preview modals, or match CTAs (not footer/new-tab links unless desired; let's intercept navbar, preview modal, matches CTA, and register "Login here")
+      const inEligibleZone = link.matches('[data-open-login]') ||
+        Boolean(link.closest('#navAuthCta, #profilePreviewModal, #matchSummaryActions, #regForm, #regDone'));
+      if (!inEligibleZone) return;
+      e.preventDefault();
+      // Close any open modal first (e.g. profilePreviewModal)
+      const openModal = link.closest('.modal.show');
+      if (openModal && window.bootstrap) {
+        bootstrap.Modal.getOrCreateInstance(openModal).hide();
+      }
+      const modalEl = ensureLoginModal();
+      if (window.bootstrap) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    });
   }
 
   /* ---------- Private Match Pool Summary Page (matches.html) ---------- */
